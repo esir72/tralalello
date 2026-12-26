@@ -1,3 +1,4 @@
+import { SearchButton } from "../features/search";
 import { Tokens } from "../features/tokens";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
@@ -55,13 +56,19 @@ export function Layout({
             <PanelLeft />
           </Button>
         </div>
-        {!small && links}
+        {!small && (
+          <>
+            <SearchButton />
+            {links}
+          </>
+        )}
       </aside>
       <div className="mobilebar">
         <Button aria-label="Открыть меню" onClick={() => show(true)}>
           <Menu />
         </Button>
         <Brand />
+        <SearchButton />
       </div>
       {mobile && (
         <Dialog title="Слой" close={() => show(false)}>

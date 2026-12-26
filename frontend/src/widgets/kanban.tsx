@@ -59,8 +59,24 @@ export function Kanban({ bid }: { bid: string }) {
       (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
   });
   const all = cards.data ?? [];
+  const q = search.get("q") ?? "";
+  const priority = search.get("priority") ?? "";
+  const tag = search.get("tag") ?? "";
+  const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
+  function filter(key: string, v: string) {
+    const next = new URLSearchParams(search);
+    if (v) next.set(key, v);
+    else next.delete(key);
+    setSearch(next, { replace: true });
+  }
+  const visible = all.filter(
+    (t) =>
+      (!priority || priority === t.priority) &&
+      (!tag || t.labels.includes(tag)) &&
+      (t.title + " " + t.description).toLowerCase().includes(q.toLowerCase()),
+  );
   const tasks = (cid: string) =>
-    all.filter((t) =>
+    visible.filter((t) =>
       t.placements.some((p) => p.board_id === bid && p.column_id === cid),
     );
   const create = useMutation({
@@ -76,6 +92,43 @@ export function Kanban({ bid }: { bid: string }) {
     <>
       <Problem error={error ?? change.error} />
       <Problem error={cards.error} />
+      <div className="toolbar">
+        <input
+          aria-label="Поиск на доске"
+          type="search"
+          value={q}
+          placeholder="Поиск на доске"
+          onChange={(e) => filter("q", e.target.value)}
+        />
+        <select
+          aria-label="Приоритет"
+          value={priority}
+          onChange={(e) => filter("priority", e.target.value)}
+        >
+          <option value="">Любой приоритет</option>
+          <option value="high">Высокий</option>
+          <option value="normal">Обычный</option>
+          <option value="low">Низкий</option>
+        </select>
+        {(tags.length > 0 || tag) && (
+          <select
+            aria-label="Метка"
+            value={tag}
+            onChange={(e) => filter("tag", e.target.value)}
+          >
+            <option value="">Все метки</option>
+            {tags.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
+        {(q || priority || tag) && (
+          <Button onClick={() => setSearch({})}>
+            Сбросить ({visible.length})
+          </Button>
+        )}
+        {/* view */}
+      </div>
       <DragBoard bid={bid} cols={cols} all={all}>
         <div className="lanes">
           {cols.map((c, i) => (
@@ -121,7 +174,16 @@ export function Kanban({ bid }: { bid: string }) {
               <div className="cards">
                 {tasks(c.id).map((t) => (
                   <DraggableCard key={t.id} id={t.id}>
-                    <Link className="card" to={"?task=" + t.id}>
+                    <Link
+                      className="card"
+                      to={
+                        "?" +
+                        new URLSearchParams([
+                          ...search,
+                          ["task", t.id],
+                        ]).toString()
+                      }
+                    >
                       <Labels task={t} />
                       <strong>{t.title}</strong>
                       {t.description && (
@@ -194,7 +256,7 @@ export function Kanban({ bid }: { bid: string }) {
           </Button>
         </div>
       </DragBoard>
-      {tid && <TaskPanel tid={tid} close={() => setSearch({})} />}
+      {tid && <TaskPanel tid={tid} close={() => filter("task", "")} />}
       {editing && (
         <Dialog
           title={column ? "Изменить колонку" : "Новая колонка"}
