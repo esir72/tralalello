@@ -65,6 +65,7 @@ def configure_http(app: FastAPI) -> None:
         if (
             request.method not in {"GET", "HEAD", "OPTIONS"}
             and request.headers.get("X-Kanban") != "web"
+            and (not request.headers.get("authorization") or "/auth/" in request.url.path)
         ):
             return error(403, "csrf", "Требуется заголовок X-Kanban.")
         started = perf_counter()

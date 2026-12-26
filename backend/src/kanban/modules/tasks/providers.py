@@ -9,6 +9,7 @@ from kanban.modules.tasks.application import (
     EditTask,
     GetTask,
     MoveTask,
+    SearchTasks,
     TasksStore,
 )
 from kanban.modules.tasks.infrastructure import SqlTasksStore
@@ -26,6 +27,7 @@ def provider() -> Provider:
         AttachTask,
         DetachTask,
         MoveTask,
+        SearchTasks,
     ):
         p.provide(cls)
     return p

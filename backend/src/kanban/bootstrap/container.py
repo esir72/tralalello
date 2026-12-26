@@ -13,6 +13,7 @@ from kanban.bootstrap.config import Settings
 from kanban.bootstrap.features import features
 from kanban.modules.boards.providers import provider as boards_provider
 from kanban.modules.inbox.providers import provider as inbox_provider
+from kanban.modules.integrations.providers import provider as integrations_provider
 from kanban.modules.tasks.providers import provider as tasks_provider
 from kanban.realtime import Updates
 from kanban.shared.database import SqlAlchemyUnitOfWork
@@ -55,6 +56,7 @@ class DatabaseProvider(Provider):
 def build_container(settings: Settings) -> AsyncContainer:
     return make_async_container(
         DatabaseProvider(),
+        integrations_provider(),
         inbox_provider(),
         tasks_provider(),
         boards_provider(),

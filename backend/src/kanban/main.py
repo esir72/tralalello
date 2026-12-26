@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 
 import structlog
 from dishka.integrations.fastapi import FromDishka, inject, setup_dishka
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.security import HTTPBearer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,7 @@ from kanban.bootstrap.http import ErrorResponse, configure_http
 from kanban.modules.boards.presentation import router as boards_router
 from kanban.modules.identity.presentation import router as auth_router
 from kanban.modules.inbox.presentation import router as inbox_router
+from kanban.modules.integrations.presentation import router as integrations_router
 from kanban.modules.tasks.presentation import router as tasks_router
 from kanban.realtime import mount
 from kanban.shared.errors import Unavailable
@@ -29,15 +31,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await container.close()
 
     app = FastAPI(
-        title="Kanban", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
+        title="Слой",
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     setup_dishka(container, app)
     configure_http(app)
     mount(app, container)
-    app.include_router(auth_router)
-    app.include_router(inbox_router)
-    app.include_router(tasks_router)
-    app.include_router(boards_router)
+    app.include_router(auth_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
+    app.include_router(integrations_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
+    app.include_router(inbox_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
+    app.include_router(tasks_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
+    app.include_router(boards_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
 
     @app.get("/api/v1/health", tags=["system"])
     async def health() -> dict[str, str]:

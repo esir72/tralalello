@@ -9,7 +9,14 @@ from kanban.shared.uow import UnitOfWork
 class TasksStore(Protocol):
     async def board(self, bid: UUID, uid: UUID) -> None: ...
     async def read(
-        self, uid: UUID, bid: UUID | None = None, tid: UUID | None = None, inbox: bool = False
+        self,
+        uid: UUID,
+        bid: UUID | None = None,
+        tid: UUID | None = None,
+        inbox: bool = False,
+        query: str = "",
+        offset: int = 0,
+        limit: int | None = None,
     ) -> list[Task]: ...
     async def get(self, uid: UUID, tid: UUID) -> Task | None: ...
     async def create(self, uid: UUID, title: str) -> UUID: ...
@@ -87,3 +94,8 @@ class MoveTask(Action):
             await self.store.board(bid, self.uid)
             TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
             await self.store.move(tid, bid, cid, version, before)
+
+
+class SearchTasks(Action):
+    async def execute(self, q: str, offset: int, limit: int) -> list[Task]:
+        return await self.store.read(self.uid, query=q, offset=offset, limit=limit)
