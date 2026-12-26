@@ -1,3 +1,4 @@
+import { ColumnSwitcher } from "../features/column-switcher";
 import { ListView } from "./list-view";
 import { List, Columns3 } from "lucide-react";
 import { Labels, Meta } from "../features/properties";
@@ -150,16 +151,24 @@ export function Kanban({ bid }: { bid: string }) {
             {cols.map((c, i) => (
               <Lane key={c.id} id={c.id}>
                 <div className="row lanehead">
-                  {c.completed ? (
-                    <CheckCircle2 color={c.color} />
-                  ) : (
-                    <span
-                      className="statusdot"
-                      style={{ borderColor: c.color }}
-                    />
-                  )}
-                  <h2 className="grow">{c.title}</h2>
-                  <small>{tasks(c.id).length}</small>
+                  <ColumnSwitcher
+                    columns={cols}
+                    index={i}
+                    count={tasks(c.id).length}
+                    create={() => edit("new")}
+                  />
+                  <div className="row lane-title">
+                    {c.completed ? (
+                      <CheckCircle2 color={c.color} />
+                    ) : (
+                      <span
+                        className="statusdot"
+                        style={{ borderColor: c.color }}
+                      />
+                    )}
+                    <h2 className="grow">{c.title}</h2>
+                    <small>{tasks(c.id).length}</small>
+                  </div>
                   <Button
                     aria-label={"Добавить в " + c.title}
                     onClick={() => add(c.id)}

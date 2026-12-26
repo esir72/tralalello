@@ -501,6 +501,14 @@ input[type="radio"]:focus-visible {
     flex-basis: min(320px, calc((100cqw - 48px) / 4));
   }
 }
+.column-switcher {
+  display: none;
+}
+.lane-title {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
 .lanehead {
   gap: 5px;
 }
@@ -685,10 +693,74 @@ input[type="radio"]:focus-visible {
     margin-right: auto;
   }
   .lanes {
-    scroll-snap-type: x proximity;
-    gap: 12px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lanes {
+      scroll-behavior: smooth;
+    }
+  }
+  .lanes:has(.lane) .addlane,
+  .lane-title,
+  .lane .handle {
+    display: none;
+  }
+  .lanehead {
+    padding: 6px;
+    gap: 0;
+  }
+  .column-switcher {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .column-switcher .btn:disabled {
+    opacity: 0.28;
+  }
+  .column-choice {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    padding: 4px 0;
+  }
+  .column-choice .row {
+    justify-content: center;
+    gap: 5px;
+  }
+  .column-choice small {
+    font-size: 12px;
+  }
+  .column-choice select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .column-choice:has(:focus-visible) {
+    outline: 2px solid var(--color-pine);
+    border-radius: 8px;
+  }
+  .column-choice .statusdot {
+    width: 11px;
+    height: 11px;
+  }
+  .column-choice svg {
+    width: 14px;
+  }
+  .lane-body {
+    flex: 1;
   }
   .lane {
+    height: 100%;
+    flex-basis: 100%;
+    scroll-snap-stop: always;
     scroll-snap-align: start;
   }
   .toolbar {
