@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link2, Trash2 } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, Problem } from "../shared/ui";
-// imports
+import { Locations } from "../features/locations";
 export function TaskPanel({ tid, close }: { tid: string; close: () => void }) {
   const { data, error } = useQuery({
     queryKey: ["task", tid],
@@ -92,7 +92,7 @@ function Details({
           </Button>
         </div>
       </form>
-      {/* locations */}
+      <Locations task={initial} close={close} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button
           className="danger mt-auto"

@@ -78,3 +78,48 @@ class SqlTasksStore:
 
     async def remove(self, tid: UUID) -> None:
         await self.db.execute(text("DELETE FROM tasks WHERE id=:tid"), dict(tid=tid))
+
+    async def detach(self, tid: UUID, bid: UUID) -> None:
+        if not await self.db.scalar(
+            text("""DELETE FROM placements
+ WHERE task_id=:tid AND board_id=:bid RETURNING id"""),
+            dict(tid=tid, bid=bid),
+        ):
+            raise Conflict
+
+    async def move(
+        self, tid: UUID, bid: UUID, cid: UUID, version: int, before: UUID | None
+    ) -> None:
+        if not await self.db.scalar(
+            text("""SELECT 1 FROM columns WHERE board_id=:bid
+ AND id=:cid"""),
+            dict(bid=bid, cid=cid),
+        ):
+            raise Conflict
+        rows = (
+            await self.db.execute(
+                text("""SELECT id,position FROM placements
+ WHERE column_id=:cid AND task_id<>:tid ORDER BY position,id"""),
+                dict(cid=cid, tid=tid),
+            )
+        ).all()
+        index = len(rows)
+        if before:
+            index = next((i for i, row in enumerate(rows) if row.id == before), -1)
+            if index < 0:
+                raise Conflict
+        low = rows[index - 1].position if index else 0
+        high = rows[index].position if index < len(rows) else low + 2048
+        if high - low <= 1:
+            await self.db.execute(
+                text("UPDATE placements SET position=:pos WHERE id=:pid"),
+                [dict(pos=i * 1024, pid=row.id) for i, row in enumerate(rows, 1)],
+            )
+            low, high = index * 1024, (index + 1) * 1024
+        result = await self.db.scalar(
+            text("""UPDATE placements SET position=:pos,column_id=:cid,
+ version=version+1 WHERE task_id=:tid AND board_id=:bid AND version=:v RETURNING id"""),
+            dict(pos=(low + high) // 2, cid=cid, bid=bid, tid=tid, v=version),
+        )
+        if not result:
+            raise Conflict

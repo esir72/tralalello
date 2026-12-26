@@ -76,3 +76,18 @@ async def test_workspace() -> None:
         assert (await a.patch(task, json=change)).status_code == 409
         assert (await b.delete(task)).status_code == 403
         assert (await a.get(cards)).json()[0]["version"] == 2
+        target = task + "/placements/" + second
+        assert (await a.post(target, json=dict(cid=c3))).status_code == 200
+        assert (await a.post(target, json=dict(cid=c3))).status_code == 409
+        assert len((await b.get(task)).json()["placements"]) == 1
+        assert (await b.delete(target)).status_code == 403
+        move = task + "/placements/" + bid
+        assert (await b.patch(move, json=dict(cid=c2, version=1))).status_code == 200
+        assert (await a.patch(move, json=dict(cid=c1, version=1))).status_code == 409
+        details = (await a.get(task)).json()
+        positions = {p["board_id"]: p["column_id"] for p in details["placements"]}
+        assert positions == {bid: c2, second: c3}
+        assert (
+            await b.patch(task, json=dict(change, title="Shared", version=2))
+        ).status_code == 200
+        assert (await a.get(f"boards/{second}/tasks")).json()[0]["title"] == "Shared"
