@@ -42,10 +42,10 @@ with sync_playwright() as pw:
     for page in [a, b]:
         page.locator(".card").filter(has_text=title).click()
         page.locator(".sheet").wait_for()
-        page.get_by_placeholder("Написать комментарий").wait_for()
+        page.get_by_label("Комментарий", exact=True).wait_for()
         assert page.locator(".sheet").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    b.get_by_placeholder("Написать комментарий").fill(title + "!")
-    b.get_by_placeholder("Написать комментарий").press("Enter")
+    b.get_by_label("Комментарий", exact=True).fill(title + "!")
+    b.get_by_label("Комментарий", exact=True).press("Enter")
     expect(a.get_by_role("log").get_by_text(title + "!", exact=True)).to_have_count(1)
     b.locator(".sheet select").filter(
         has=page.locator("option", has_text="В работе")

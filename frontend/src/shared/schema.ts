@@ -22,6 +22,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notifications */
+    get: operations["notifications_api_v1_notifications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read All */
+    post: operations["read_all_api_v1_notifications_read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/{nid}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read One */
+    post: operations["read_one_api_v1_notifications__nid__read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/register": {
     parameters: {
       query?: never;
@@ -512,6 +563,15 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** Feed */
+    Feed: {
+      /** Items */
+      items: components["schemas"]["Notice"][];
+      /** Unread */
+      unread: number;
+      /** More */
+      more: boolean;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -525,6 +585,18 @@ export interface components {
        */
       email: string;
     };
+    /**
+     * Kind
+     * @enum {string}
+     */
+    Kind:
+      | "invite"
+      | "assigned"
+      | "due"
+      | "review"
+      | "comment"
+      | "reply"
+      | "mention";
     /** Member */
     Member: {
       /**
@@ -563,6 +635,36 @@ export interface components {
        * Format: uuid
        */
       cid: string;
+    };
+    /** Notice */
+    Notice: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["Kind"];
+      /** Actor */
+      actor: string;
+      /**
+       * Created
+       * Format: date-time
+       */
+      created: string;
+      /** Seen */
+      seen: boolean;
+      /** Board Id */
+      board_id: string | null;
+      /** Task Id */
+      task_id: string | null;
+      /** Comment Id */
+      comment_id: string | null;
+      /** Title */
+      title: string;
+      /** Number */
+      number: number | null;
+      /** Preview */
+      preview: string | null;
     };
     /** Placement */
     Placement: {
@@ -761,6 +863,88 @@ export interface operations {
         "application/json": components["schemas"]["NewComment"];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Feed"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_all_api_v1_notifications_read_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  read_one_api_v1_notifications__nid__read_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        nid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {

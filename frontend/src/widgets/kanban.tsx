@@ -68,6 +68,7 @@ export function Kanban({ bid }: { bid: string }) {
   const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
   function filter(key: string, v: string) {
     const next = new URLSearchParams(window.location.search);
+    if (key === "task") next.delete("comment");
     if (v) next.set(key, v);
     else next.delete(key);
     setSearch(next, { replace: true });

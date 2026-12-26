@@ -102,7 +102,7 @@ function Details({
         </div>
       </form>
       <Locations task={initial} close={close} />
-      <Comments tid={task.id} />
+      <Comments task={initial} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button
           className="danger mt-auto"
