@@ -17,6 +17,7 @@ class TasksStore(Protocol):
         query: str = "",
         offset: int = 0,
         limit: int | None = None,
+        mine: bool = False,
     ) -> list[Task]: ...
     async def get(self, uid: UUID, tid: UUID) -> Task | None: ...
     async def create(self, uid: UUID, title: str) -> UUID: ...
@@ -109,3 +110,10 @@ class MoveTask(Action):
 class SearchTasks(Action):
     async def execute(self, q: str, offset: int, limit: int) -> list[Task]:
         return await self.store.read(self.uid, query=q, offset=offset, limit=limit)
+
+
+class MyTasks(Action):
+    async def execute(
+        self,
+    ) -> list[Task]:
+        return await self.store.read(self.uid, mine=True)
