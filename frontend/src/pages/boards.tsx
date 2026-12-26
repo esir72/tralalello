@@ -15,7 +15,7 @@ import { Button, Dialog, Field, Menu, Problem } from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
 import { Kanban } from "../widgets/kanban";
-// imports
+import { Inbox, InboxLink } from "./inbox";
 const icons = {
   layers: Layers,
   leaf: Leaf,
@@ -50,7 +50,7 @@ export function Boards({ user }: { user: Model["User"] }) {
   const create = () => set("new");
   const nav = (
     <>
-      {/* extra */}
+      <InboxLink />
       <div className="row mt-4 pl-2">
         <small className="grow">Мои доски</small>
         <Button aria-label="Новая доска" onClick={create}>
@@ -123,7 +123,7 @@ export function Boards({ user }: { user: Model["User"] }) {
             path="/boards/:id"
             element={<Workspace boards={boards} edit={set} user={user} />}
           />
-          {/* routes */}
+          <Route path="/inbox" element={<Inbox />} />
           <Route path="*" element={home} />
         </Routes>
       )}

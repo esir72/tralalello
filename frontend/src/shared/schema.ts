@@ -73,6 +73,24 @@ export interface paths {
     patch: operations["rename_api_v1_auth_me_patch"];
     trace?: never;
   };
+  "/api/v1/inbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Inbox */
+    get: operations["inbox_api_v1_inbox_get"];
+    put?: never;
+    /** Capture */
+    post: operations["capture_api_v1_inbox_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/tasks": {
     parameters: {
       query?: never;
@@ -320,6 +338,11 @@ export interface components {
       color: string;
       /** Icon */
       icon: string;
+    };
+    /** Capture */
+    Capture: {
+      /** Title */
+      title: string;
     };
     /** Column */
     Column: {
@@ -652,6 +675,59 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  inbox_api_v1_inbox_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Task"][];
+        };
+      };
+    };
+  };
+  capture_api_v1_inbox_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Capture"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
         };
       };
       /** @description Validation Error */

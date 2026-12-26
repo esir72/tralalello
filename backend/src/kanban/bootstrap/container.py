@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import (
 from kanban.bootstrap.config import Settings
 from kanban.bootstrap.features import features
 from kanban.modules.boards.providers import provider as boards_provider
+from kanban.modules.inbox.providers import provider as inbox_provider
 from kanban.modules.tasks.providers import provider as tasks_provider
 from kanban.shared.database import SqlAlchemyUnitOfWork
 from kanban.shared.uow import UnitOfWork
@@ -52,6 +53,7 @@ class DatabaseProvider(Provider):
 def build_container(settings: Settings) -> AsyncContainer:
     return make_async_container(
         DatabaseProvider(),
+        inbox_provider(),
         tasks_provider(),
         boards_provider(),
         features(),
