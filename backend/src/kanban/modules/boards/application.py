@@ -8,6 +8,7 @@ from kanban.modules.boards.domain import (
     Member,
 )
 from kanban.modules.identity.domain import Conflict, Forbidden, User
+from kanban.modules.notifications.application import Notifications
 from kanban.shared.uow import UnitOfWork
 
 
@@ -18,7 +19,7 @@ class BoardsStore(Protocol):
     async def edit(self, bid: UUID, title: str, color: str, icon: str) -> None: ...
     async def remove(self, bid: UUID) -> None: ...
     async def members(self, bid: UUID) -> list[Member]: ...
-    async def invite(self, bid: UUID, email: str) -> None: ...
+    async def invite(self, bid: UUID, email: str) -> UUID: ...
     async def kick(self, bid: UUID, member: UUID) -> None: ...
     async def lock_board(self, bid: UUID) -> None: ...
     async def columns(self, bid: UUID) -> list[Column]: ...
@@ -30,10 +31,11 @@ class BoardsStore(Protocol):
 
 
 class Action:
-    def __init__(self, store: BoardsStore, uow: UnitOfWork, user: User):
+    def __init__(self, notices: Notifications, store: BoardsStore, uow: UnitOfWork, user: User):
         self.store = store
         self.uow = uow
         self.uid = user.id
+        self.notices = notices
 
 
 class ListBoards(Action):
@@ -73,7 +75,8 @@ class Invite(Action):
     async def execute(self, bid: UUID, email: str) -> None:
         async with self.uow.transaction():
             BoardAccessPolicy.require(await self.store.access(bid, self.uid), owner=True)
-            await self.store.invite(bid, email.lower())
+            recipient = await self.store.invite(bid, email.lower())
+            await self.notices.invited(bid, recipient)
 
 
 class Kick(Action):

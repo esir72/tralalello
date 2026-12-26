@@ -3,7 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
 import { Button, Field } from "../shared/ui";
 import { CalendarDays, ListChecks, X, ArrowUp, ArrowDown } from "lucide-react";
-export function Properties({ task }: { task: Model["Task"] }) {
+export function usePeople({ task }: { task: Model["Task"] }) {
   const boards = useQueries({
     queries: task.placements.map(({ board_id: bid }) => ({
       queryKey: ["board", bid, "members"],
@@ -15,9 +15,12 @@ export function Properties({ task }: { task: Model["Task"] }) {
         ).data ?? [],
     })),
   });
-  const people = new Map(
+  return new Map(
     boards.flatMap((b) => b.data ?? []).map((p) => [p.id, p.name]),
   );
+}
+export function Properties({ task }: { task: Model["Task"] }) {
+  const people = usePeople({ task });
   const [items, update] = useState(() =>
     task.checklist.map((item) => ({
       text: String(item.text),

@@ -1,3 +1,4 @@
+import { useNotifications } from "../features/notifications";
 import { SearchButton } from "../features/search";
 import { Tokens } from "../features/tokens";
 import { useLive } from "./live";
@@ -17,6 +18,7 @@ export function Layout({
   nav?: ReactNode;
 }) {
   useLive();
+  const { bell, panel } = useNotifications(user.id);
   const [small, collapse] = useState(false);
   const [mobile, show] = useState(false);
   const [profile, settings] = useState(false);
@@ -56,9 +58,11 @@ export function Layout({
             <PanelLeft />
           </Button>
         </div>
+        {small && bell(true)}
         {!small && (
           <>
             <SearchButton />
+            {bell(false)}
             {links}
           </>
         )}
@@ -69,7 +73,9 @@ export function Layout({
         </Button>
         <Brand />
         <SearchButton />
+        {bell(true)}
       </div>
+      {panel}
       {mobile && (
         <Dialog title="Слой" close={() => show(false)}>
           <nav

@@ -64,14 +64,15 @@ class SqlBoardsStore:
         )
         return [Member(*r) for r in rows]
 
-    async def invite(self, bid: UUID, email: str) -> None:
-        res = await self.db.scalar(
+    async def invite(self, bid: UUID, email: str) -> UUID:
+        res: UUID | None = await self.db.scalar(
             text("""INSERT INTO board_members(board_id,user_id)
  SELECT :bid,id FROM users WHERE email=:email ON CONFLICT DO NOTHING RETURNING user_id"""),
             dict(bid=bid, email=email),
         )
         if not res:
             raise InvitationError
+        return res
 
     async def kick(self, bid: UUID, member: UUID) -> None:
         await self.db.execute(
