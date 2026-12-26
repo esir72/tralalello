@@ -57,6 +57,7 @@ with sync_playwright() as pw:
     a.keyboard.press("Escape")
     a.locator(".toolbar").get_by_text("Список", exact=True).click()
     a.get_by_label("Поиск на доске").fill(title)
+    expect(a.get_by_label("Поиск на доске")).to_have_value(title)
     expect(a.locator(".listrow")).to_have_count(1)
     a.keyboard.press("Control+k")
     expect(a.get_by_role("dialog")).to_have_count(1)
