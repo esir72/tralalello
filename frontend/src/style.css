@@ -456,3 +456,54 @@ input[type="radio"]:focus-visible {
 .lanehead .btn + .btn {
   margin-left: -10px;
 }
+.lane-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lanehead {
+  padding-left: 32px;
+}
+.handle {
+  position: absolute;
+  top: 17px;
+  left: 5px;
+  color: #6b7b70;
+  cursor: grab;
+  touch-action: none;
+}
+.drag-card {
+  border-radius: 11px;
+}
+.drag-card .card {
+  cursor: grab;
+}
+.dragging {
+  opacity: 0.4;
+}
+.lane.over {
+  background: #dfece4;
+}
+.drag-card.over {
+  outline: 2px solid #53977b;
+}
+@media (max-width: 760px) {
+  .handle {
+    top: 21px;
+  }
+}
+.lanes {
+  container-type: inline-size;
+}
+@container (min-width:1080px) {
+  .lane {
+    flex-basis: min(320px, calc((100cqw - 48px) / 4));
+  }
+}
+.lanehead {
+  gap: 5px;
+}
+.lanes:has(.dragging) .lane {
+  min-height: 188px;
+}
