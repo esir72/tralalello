@@ -1,0 +1,38 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+      - name: Python
+        working-directory: backend
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy src migrations tests scripts
+          uv run ruff check ../mcp-server ../scripts
+      - name: Web
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Integration
+        run: |
+          docker compose config -q
+          docker compose -p kanban-test -f compose.yaml -f compose.test.yaml build migrations tests
+          docker compose -p kanban-test -f compose.yaml -f compose.test.yaml run --rm tests
+          docker compose up --wait --build
+          curl --retry 5 --retry-connrefused -fsS http://localhost:8080/api/v1/ready
+          cd mcp-server
+          uv sync --locked
+          uv run python smoke.py http://localhost:8080 stdio
+          uv run python smoke.py http://localhost:8080 http://localhost:8080/mcp
