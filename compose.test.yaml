@@ -1,0 +1,31 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: kanban_test
+  provision:
+    environment:
+      PGDATABASE: kanban_test
+  migrations:
+    environment:
+      DB_NAME: kanban_test
+  tests:
+    build:
+      context: ./backend
+      target: tests
+    environment:
+      DB_NAME: kanban_test
+      RUN_DB_TESTS: "1"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    volumes:
+      - app-secret:/run/secrets:ro
+volumes:
+  pgdata:
+    name: kanban_test_pgdata
+  credentials:
+    name: kanban_test_credentials
+  app-secret:
+    name: kanban_test_app_secret
+  migration-secret:
+    name: kanban_test_migration_secret
