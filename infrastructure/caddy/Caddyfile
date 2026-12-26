@@ -1,5 +1,10 @@
-:80 {
+{$SITE_ADDRESS::80} {
 	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options DENY
+	}
 
 	handle /mcp* {
 		reverse_proxy mcp:8081

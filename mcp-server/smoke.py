@@ -8,12 +8,9 @@ from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 
 
-async def run():
-    base = sys.argv[1]
-    transport = sys.argv[2]
-    with httpx.Client(
-        base_url=base + "/api/v1/", headers={"X-Kanban": "web"}, timeout=20
-    ) as c:
+def prepare(base):
+
+    with httpx.Client(base_url=base + "/api/v1/", headers={"X-Kanban": "web"}, timeout=20) as c:
         c.post(
             "auth/register",
             json={
@@ -22,16 +19,19 @@ async def run():
                 "name": "MCP",
             },
         ).raise_for_status()
-        b = c.post(
-            "boards", json={"title": "Test", "icon": "leaf", "color": "#112233"}
-        ).json()
+        b = c.post("boards", json={"title": "Test", "icon": "leaf", "color": "#112233"}).json()
         cols = [
-            c.put(
-                f"boards/{b}/columns", json={"title": str(i), "color": "#112233"}
-            ).json()
+            c.put(f"boards/{b}/columns", json={"title": str(i), "color": "#112233"}).json()
             for i in range(2)
         ]
         token = c.post("tokens", json={"name": "sdk"}).raise_for_status().json()
+    return b, cols, token
+
+
+async def run():
+    base = sys.argv[1]
+    transport = sys.argv[2]
+    b, cols, token = await asyncio.to_thread(prepare, base)
     ctx = (
         stdio_client(
             StdioServerParameters(
@@ -41,9 +41,7 @@ async def run():
             )
         )
         if transport == "stdio"
-        else streamablehttp_client(
-            transport, headers={"Authorization": "Bearer " + token}
-        )
+        else streamablehttp_client(transport, headers={"Authorization": "Bearer " + token})
     )
     async with ctx as streams, ClientSession(*streams[:2]) as session:
         await session.initialize()

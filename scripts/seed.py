@@ -45,9 +45,7 @@ owner, member = map(session, users)
 
 
 def request(route, body=None, method=None):
-    r = owner.request(
-        method or ("POST" if body is not None else "GET"), route, json=body
-    )
+    r = owner.request(method or ("POST" if body is not None else "GET"), route, json=body)
     return r.raise_for_status().json()
 
 
@@ -207,11 +205,7 @@ def seed_board(i):
     bid = boards[titles[i]]
     route = f"boards/{bid}/tasks"
     existing = {t["title"]: t for t in request(route)}
-    names = (
-        sprint
-        if i == 0
-        else [f"{verb} · {area}" for verb in actions[i - 1] for area in areas]
-    )
+    names = sprint if i == 0 else [f"{verb} · {area}" for verb in actions[i - 1] for area in areas]
     for j, title in enumerate(names):
         if title in existing:
             continue
@@ -225,9 +219,7 @@ def seed_board(i):
             ]
             fields = {
                 "priority": ["high", "normal", "low", "normal"][j % 4],
-                "due": (date.today() + timedelta(days=(j % 9) + 1)).isoformat()
-                if j % 3
-                else None,
+                "due": (date.today() + timedelta(days=(j % 9) + 1)).isoformat() if j % 3 else None,
                 "labels": [labels[j % 5]],
                 "checklist": steps if j % 3 == 0 else [],
                 "assignee": people[j % 2 if i < 7 else 0],
@@ -251,13 +243,9 @@ with ThreadPoolExecutor(max_workers=3) as pool:
     list(pool.map(seed_board, range(len(titles))))
 road = boards[titles[1]]
 for t in request(f"boards/{boards[titles[0]]}/tasks"):
-    if t["title"] in sprint[:5] and not any(
-        p["board_id"] == road for p in t["placements"]
-    ):
+    if t["title"] in sprint[:5] and not any(p["board_id"] == road for p in t["placements"]):
         request(f"tasks/{t['id']}/placements/{road}", {"cid": lanes[road][1]})
-ids = {
-    task["id"] for title in titles for task in request(f"boards/{boards[title]}/tasks")
-}
+ids = {task["id"] for title in titles for task in request(f"boards/{boards[title]}/tasks")}
 assert len(ids) >= 500
 print("Unique tasks:", len(ids), "Credentials:", path)
 for c in (owner, member):
