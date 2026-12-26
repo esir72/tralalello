@@ -311,3 +311,41 @@ textarea {
     font-size: 21px;
   }
 }
+.btn[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-pine);
+  background: var(--color-mist);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 18px;
+}
+.tile,
+.empty {
+  background: white;
+  border: 1px solid var(--color-line);
+  padding: 24px;
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+}
+.tile:hover {
+  border-color: var(--color-pine);
+}
+.tile svg,
+.empty svg {
+  width: 28px;
+  height: 28px;
+}
+.empty {
+  place-items: center;
+  min-height: 320px;
+  align-content: center;
+  color: var(--color-muted);
+}
+.boardspace {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

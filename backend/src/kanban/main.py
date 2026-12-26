@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kanban.bootstrap.config import Settings
 from kanban.bootstrap.container import build_container
 from kanban.bootstrap.http import ErrorResponse, configure_http
+from kanban.modules.boards.presentation import router as boards_router
 from kanban.modules.identity.presentation import router as auth_router
 from kanban.shared.errors import Unavailable
 
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_dishka(container, app)
     configure_http(app)
     app.include_router(auth_router)
+    app.include_router(boards_router)
 
     @app.get("/api/v1/health", tags=["system"])
     async def health() -> dict[str, str]:

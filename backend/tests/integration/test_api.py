@@ -37,3 +37,13 @@ async def test_workspace() -> None:
         assert (await a.post("auth/login", json=creds)).status_code == 200
         assert (await a.patch("auth/me", json={"name": "Alisa"})).status_code == 200
         assert (await a.get("auth/me")).json()["name"] == "Alisa"
+        other = dict(name="Bob", email=token_hex(8) + "@example.org", password=token_hex())
+        assert (await b.post("auth/register", json=other)).status_code == 201
+        board = dict(title="Roadmap", color="#004422", icon="box")
+        bid = (await a.post("boards", json=board)).json()
+        second = (await a.post("boards", json=board)).json()
+        url = f"boards/{bid}"
+        assert (await b.get("boards")).json() == []
+        assert (await b.delete(url)).status_code == 403
+        assert (await a.put(url, json=dict(board, title="Sprint"))).status_code == 200
+        assert (await a.get("boards")).json()[0]["title"] == "Sprint" and second != bid
