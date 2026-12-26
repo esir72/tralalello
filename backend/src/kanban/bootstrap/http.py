@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.base import RequestResponseEndpoint
 
+from kanban.modules.identity.domain import Conflict, Forbidden, Unauthorized
 from kanban.shared.errors import ApplicationError, Unavailable
 
 logger = structlog.get_logger()
@@ -37,7 +38,23 @@ def configure_http(app: FastAPI) -> None:
 
     @app.exception_handler(ApplicationError)
     async def application_error(request: Request, exc: ApplicationError) -> Response:
-        return error(503 if isinstance(exc, Unavailable) else 400, exc.code, exc.message)
+        return error(
+            next(
+                (
+                    status
+                    for cls, status in [
+                        (Unavailable, 503),
+                        (Unauthorized, 401),
+                        (Forbidden, 403),
+                        (Conflict, 409),
+                    ]
+                    if isinstance(exc, cls)
+                ),
+                400,
+            ),
+            exc.code,
+            exc.message,
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError) -> Response:
@@ -45,6 +62,11 @@ def configure_http(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def access_log(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if (
+            request.method not in {"GET", "HEAD", "OPTIONS"}
+            and request.headers.get("X-Kanban") != "web"
+        ):
+            return error(403, "csrf", "Требуется заголовок X-Kanban.")
         started = perf_counter()
         request_id = uuid4().hex
         with structlog.contextvars.bound_contextvars(request_id=request_id):

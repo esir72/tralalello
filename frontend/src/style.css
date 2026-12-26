@@ -193,3 +193,45 @@ textarea {
     animation: none !important;
   }
 }
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: white;
+}
+.auth section {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 46px;
+  padding: 32px;
+  width: min(100%, 424px);
+  margin: auto;
+}
+.auth form {
+  width: 100%;
+  gap: 20px;
+}
+.auth aside {
+  position: relative;
+  margin: 18px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.auth aside svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 760px) {
+  .auth {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .auth aside {
+    height: 20dvh;
+  }
+  .auth section {
+    gap: 26px;
+  }
+}

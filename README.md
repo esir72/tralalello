@@ -43,3 +43,9 @@ docker compose -p kanban-test -f compose.yaml -f compose.test.yaml down
 В frontend нужны Node.js 22.12+ и npm. Выполните `npm ci`, затем `npm run lint` и `npm run build`. Для разработки поверх запущенного Compose используйте `npm run dev`. Vite проксирует /api на локальный порт 8080.
 
 [Архитектура и правила Git](AGENTS.md) · [План веток и критерии приёмки](docs/plan.md)
+
+## Сессии и клиент
+
+Регистрация и вход создают серверную сессию на 30 дней. Для HTTPS задайте SECURE_COOKIE=true. Браузер отправляет X-Kanban со значением web при изменениях. Межсайтовые запросы с таким заголовком требуют preflight, CORS не включён. Для ручной работы в Swagger используйте клиент с этим заголовком.
+
+Для обновления типов запустите в frontend команду `npx openapi-typescript http://localhost:8080/api/openapi.json -o src/shared/schema.ts`, затем `npm run format`.
