@@ -51,6 +51,8 @@ services:
     command: [".venv/bin/alembic", "upgrade", "head"]
 
   backend:
+    environment:
+      SECURE_COOKIE: "${SECURE_COOKIE:-false}"
     build: ./backend
     depends_on:
       migrations:

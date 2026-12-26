@@ -11,6 +11,7 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
+    secure_cookie: bool = False
     db_host: str = "postgres"
     db_port: int = Field(default=5432, ge=1, le=65535)
     db_name: str = "kanban"

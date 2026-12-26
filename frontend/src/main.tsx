@@ -1,28 +1,17 @@
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
-import { Brand, Button, Dialog, Menu, Field } from "./shared/ui";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { cache, me, logout } from "./shared/api";
+import { Auth } from "./pages/auth";
+import { Button, Problem } from "./shared/ui";
 import "./style.css";
-function Preview() {
-  const [open, show] = useState(false);
-  return (
-    <main className="mx-auto max-w-lg p-6 stack">
-      <Brand />
-      <h1>Рабочее пространство</h1>
-      <div className="row">
-        <Button className="primary" onClick={() => show(true)}>
-          Создать доску
-        </Button>
-        <Menu items={{ "Новая доска": () => show(true) }} />
-      </div>
-      {open && (
-        <Dialog title="Создать доску" close={() => show(false)}>
-          <Field label="Название доски" placeholder="Продуктовый спринт" />
-          <Button className="primary" onClick={() => show(false)}>
-            Закрыть пример
-          </Button>
-        </Dialog>
-      )}
-    </main>
-  );
+function App() {
+  const user = useQuery({ queryKey: ["me"], queryFn: me });
+  if (user.isPending) return <p role="status">Загрузка…</p>;
+  if (user.error) return <Problem error={user.error} />;
+  return user.data ? <Button onClick={logout}>Выйти</Button> : <Auth />;
 }
-createRoot(document.getElementById("root")!).render(<Preview />);
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={cache}>
+    <App />
+  </QueryClientProvider>,
+);

@@ -1,0 +1,39 @@
+import os
+from secrets import token_hex
+
+import httpx
+import pytest
+
+from kanban.bootstrap.config import Settings
+from kanban.main import create_app
+
+pytestmark = pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="isolated database")
+
+
+@pytest.mark.asyncio
+async def test_workspace() -> None:
+    settings = Settings()
+    assert settings.db_name == "kanban_test"
+    app = create_app(settings)
+    transport = httpx.ASGITransport(app=app)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as a,
+        httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as b,
+    ):
+        creds = dict(email=token_hex(8) + "@example.org", password=token_hex())
+        body = dict(**creds, name="Alice")
+        assert (await a.post("auth/register", json=body)).status_code == 403
+        for client in (a, b):
+            client.headers["X-Kanban"] = "web"
+        assert (await a.post("auth/register", json=body)).status_code == 201
+        assert (await b.post("auth/register", json=body)).status_code == 409
+        assert (await a.get("auth/me")).json()["name"] == "Alice"
+        await a.post("auth/logout")
+        assert (await a.get("auth/me")).status_code == 401
+        assert (
+            await a.post("auth/login", json=dict(creds, password=token_hex()))
+        ).status_code == 401
+        assert (await a.post("auth/login", json=creds)).status_code == 200
+        assert (await a.patch("auth/me", json={"name": "Alisa"})).status_code == 200
+        assert (await a.get("auth/me")).json()["name"] == "Alisa"
