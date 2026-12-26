@@ -19,7 +19,9 @@ class SqlTasksStore:
         ):
             raise Forbidden
 
-    async def read(self, uid: UUID, bid: UUID | None = None, tid: UUID | None = None) -> list[Task]:
+    async def read(
+        self, uid: UUID, bid: UUID | None = None, tid: UUID | None = None, inbox: bool = False
+    ) -> list[Task]:
         rows = await self.db.execute(
             text("""WITH visible AS (
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
@@ -31,8 +33,9 @@ class SqlTasksStore:
  AND (CAST(:bid AS uuid) IS NULL OR here.id IS NOT NULL)
  AND (v.id IS NOT NULL OR (t.creator_id=:uid
  AND NOT EXISTS(SELECT FROM placements p WHERE p.task_id=t.id)))
+ AND (NOT :inbox OR v.id IS NULL)
  ORDER BY here.position,t.created DESC,t.id"""),
-            dict(uid=uid, bid=bid, tid=tid),
+            dict(uid=uid, bid=bid, tid=tid, inbox=inbox),
         )
         tasks: dict[UUID, Task] = {}
         for row in rows:

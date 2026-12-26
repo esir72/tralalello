@@ -91,3 +91,15 @@ async def test_workspace() -> None:
             await b.patch(task, json=dict(change, title="Shared", version=2))
         ).status_code == 200
         assert (await a.get(f"boards/{second}/tasks")).json()[0]["title"] == "Shared"
+        personal = (await a.post("inbox", json={"title": "Read docs"})).json()
+        assert (await a.get("inbox")).json()[0]["id"] == personal
+        assert (await b.get("inbox")).json() == []
+        assert (await b.get("tasks/" + personal)).status_code == 403
+        dest = f"tasks/{personal}/placements/{bid}"
+        assert (await a.post(dest, json=dict(cid=c3))).status_code == 409
+        assert len((await a.get("inbox")).json()) == 1
+        assert (await a.post(dest, json=dict(cid=c2))).status_code == 200
+        assert (await a.get("inbox")).json() == []
+        assert (await b.delete(dest)).status_code == 200
+        assert (await a.get("inbox")).json()[0]["id"] == personal
+        assert (await b.get("inbox")).json() == []
