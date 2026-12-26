@@ -590,3 +590,54 @@ input[type="radio"]:focus-visible {
 .mobilebar .searchbutton small {
   display: none;
 }
+.toggle {
+  display: flex;
+  gap: 3px;
+  background: #eaf0ea;
+  border-radius: 10px;
+  padding: 3px;
+  margin-right: 8px;
+}
+.toggle .btn {
+  min-height: 32px;
+  padding: 6px 12px;
+  color: var(--color-muted);
+}
+.toggle .btn[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #20362020;
+  color: var(--color-pine);
+}
+.listview {
+  overflow: auto;
+  flex: 1;
+}
+.listview summary {
+  background: var(--color-mist);
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.listview details {
+  margin-bottom: 20px;
+}
+.listrow {
+  display: grid;
+  grid-template-columns: 1fr 36% 20%;
+  align-items: center;
+  padding: 10px;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+.listrow a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .listrow {
+    grid-template-columns: 1fr 42%;
+  }
+  .listrow a {
+    grid-column: span 2;
+  }
+}
