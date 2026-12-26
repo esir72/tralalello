@@ -2,10 +2,18 @@ from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from kanban.modules.boards.application import CreateBoard, DeleteBoard, EditBoard, ListBoards
-from kanban.modules.boards.domain import Board
+from kanban.modules.boards.application import (
+    CreateBoard,
+    DeleteBoard,
+    EditBoard,
+    Invite,
+    Kick,
+    ListBoards,
+    Members,
+)
+from kanban.modules.boards.domain import Board, Member
 
 
 class BoardData(BaseModel):
@@ -13,6 +21,10 @@ class BoardData(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     color: str = Field(pattern="^#[a-fA-F0-9]{6}$")
     icon: str = Field(pattern="^(layers|rocket|leaf|box|star)$")
+
+
+class InviteData(BaseModel):
+    email: EmailStr
 
 
 router = APIRouter(prefix="/api/v1", route_class=DishkaRoute, tags=["boards"])
@@ -38,3 +50,18 @@ async def edit_board(action: FromDishka[EditBoard], bid: UUID, data: BoardData) 
 @router.delete("/boards/{bid}")
 async def delete_board(action: FromDishka[DeleteBoard], bid: UUID) -> None:
     await action.execute(bid)
+
+
+@router.get("/boards/{bid}/members")
+async def members(action: FromDishka[Members], bid: UUID) -> list[Member]:
+    return await action.execute(bid)
+
+
+@router.post("/boards/{bid}/members")
+async def invite(action: FromDishka[Invite], bid: UUID, data: InviteData) -> None:
+    await action.execute(bid, data.email)
+
+
+@router.delete("/boards/{bid}/members/{member}")
+async def kick(action: FromDishka[Kick], bid: UUID, member: UUID) -> None:
+    await action.execute(bid, member)

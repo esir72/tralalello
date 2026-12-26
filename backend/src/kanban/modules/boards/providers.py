@@ -5,7 +5,10 @@ from kanban.modules.boards.application import (
     CreateBoard,
     DeleteBoard,
     EditBoard,
+    Invite,
+    Kick,
     ListBoards,
+    Members,
 )
 from kanban.modules.boards.infrastructure import SqlBoardsStore
 
@@ -18,6 +21,9 @@ def provider() -> Provider:
         CreateBoard,
         EditBoard,
         DeleteBoard,
+        Members,
+        Invite,
+        Kick,
     ):
         p.provide(cls)
     return p

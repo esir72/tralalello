@@ -47,3 +47,13 @@ async def test_workspace() -> None:
         assert (await b.delete(url)).status_code == 403
         assert (await a.put(url, json=dict(board, title="Sprint"))).status_code == 200
         assert (await a.get("boards")).json()[0]["title"] == "Sprint" and second != bid
+        members = url + "/members"
+        invite = dict(email=other["email"])
+        assert (await a.post(members, json=invite)).status_code == 200
+        assert (await a.post(members, json=invite)).status_code == 409
+        assert (await b.post(members, json=invite)).status_code == 403
+        assert len((await b.get("boards")).json()) == 1
+        bob = (await b.get("auth/me")).json()["id"]
+        assert (await a.delete(members + "/" + bob)).status_code == 200
+        assert (await b.get(members)).status_code == 403
+        assert (await a.post(members, json=invite)).status_code == 200

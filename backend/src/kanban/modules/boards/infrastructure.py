@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kanban.modules.boards.domain import Board
+from kanban.modules.boards.domain import Board, InvitationError, Member
 
 
 class SqlBoardsStore:
@@ -48,3 +48,27 @@ class SqlBoardsStore:
 
     async def remove(self, bid: UUID) -> None:
         await self.db.execute(text("DELETE FROM boards WHERE id=:bid"), dict(bid=bid))
+
+    async def members(self, bid: UUID) -> list[Member]:
+        rows = await self.db.execute(
+            text("""SELECT id,name,owner FROM board_members
+ JOIN users ON user_id=id WHERE board_id=:bid ORDER BY owner DESC,name"""),
+            dict(bid=bid),
+        )
+        return [Member(*r) for r in rows]
+
+    async def invite(self, bid: UUID, email: str) -> None:
+        res = await self.db.scalar(
+            text("""INSERT INTO board_members(board_id,user_id)
+ SELECT :bid,id FROM users WHERE email=:email ON CONFLICT DO NOTHING RETURNING user_id"""),
+            dict(bid=bid, email=email),
+        )
+        if not res:
+            raise InvitationError
+
+    async def kick(self, bid: UUID, member: UUID) -> None:
+        await self.db.execute(
+            text("""DELETE FROM board_members
+ WHERE board_id=:bid AND user_id=:member AND NOT owner"""),
+            dict(bid=bid, member=member),
+        )

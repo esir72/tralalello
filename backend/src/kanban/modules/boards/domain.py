@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from kanban.modules.identity.domain import Forbidden
+from kanban.modules.identity.domain import Conflict, Forbidden
 
 
 @dataclass(frozen=True)
@@ -18,3 +18,14 @@ class BoardAccessPolicy:
     def require(role: bool | None, owner: bool = False) -> None:
         if role is None or (owner and not role):
             raise Forbidden
+
+
+@dataclass(frozen=True)
+class Member:
+    id: UUID
+    name: str
+    owner: bool
+
+
+class InvitationError(Conflict):
+    message = "Пользователь не зарегистрирован или уже участвует в доске."
