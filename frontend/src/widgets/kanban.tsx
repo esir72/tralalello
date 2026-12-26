@@ -1,8 +1,8 @@
 import { ColumnSwitcher } from "../features/column-switcher";
 import { ListView } from "./list-view";
-import { List, Columns3 } from "lucide-react";
+import { List, Columns3, Search, SlidersHorizontal } from "lucide-react";
 import { Labels, Meta } from "../features/properties";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
@@ -66,6 +66,9 @@ export function Kanban({ bid }: { bid: string }) {
   const q = search.get("q") ?? "";
   const priority = search.get("priority") ?? "";
   const tag = search.get("tag") ?? "";
+  const [panel, setPanel] = useState<"search" | "filters" | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const filterCount = Number(!!priority) + Number(!!tag);
   const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
   function filter(key: string, v: string) {
     const next = new URLSearchParams(window.location.search);
@@ -97,7 +100,13 @@ export function Kanban({ bid }: { bid: string }) {
     <>
       <Problem error={error ?? change.error} />
       <Problem error={cards.error} />
-      <div className="toolbar">
+      <div
+        className="toolbar"
+        data-panel={panel}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setPanel(null);
+        }}
+      >
         <div className="toggle">
           <Button aria-pressed={!list} onClick={() => filter("view", "")}>
             <Columns3 />
@@ -108,7 +117,34 @@ export function Kanban({ bid }: { bid: string }) {
             Список
           </Button>
         </div>
+        <Button
+          className="board-tool"
+          aria-label="Поиск задач на текущей доске"
+          aria-expanded={panel === "search"}
+          data-active={!!q}
+          onClick={() => {
+            if (panel === "search") setPanel(null);
+            else {
+              setPanel("search");
+              requestAnimationFrame(() => searchInput.current?.focus());
+            }
+          }}
+        >
+          <Search />
+          {q && <span className="search-dot" />}
+        </Button>
+        <Button
+          className="board-tool"
+          aria-label={"Фильтры доски, активно " + filterCount}
+          aria-expanded={panel === "filters"}
+          data-active={filterCount > 0}
+          onClick={() => setPanel(panel === "filters" ? null : "filters")}
+        >
+          <SlidersHorizontal />
+          {filterCount > 0 && <span>{filterCount}</span>}
+        </Button>
         <input
+          ref={searchInput}
           aria-label="Поиск на доске"
           type="search"
           value={q}
@@ -138,7 +174,10 @@ export function Kanban({ bid }: { bid: string }) {
           </select>
         )}
         {(q || priority || tag) && (
-          <Button onClick={() => setSearch(list ? { view: "list" } : {})}>
+          <Button
+            className="reset-board"
+            onClick={() => setSearch(list ? { view: "list" } : {})}
+          >
             Сбросить ({visible.length})
           </Button>
         )}
