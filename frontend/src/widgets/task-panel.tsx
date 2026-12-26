@@ -20,7 +20,7 @@ export function TaskPanel({ tid, close }: { tid: string; close: () => void }) {
       close={close}
     >
       <Problem error={error} />
-      {data ? (
+      {data && !error ? (
         <Details key={tid} initial={data} close={close} />
       ) : (
         !error && "Загрузка…"
@@ -57,6 +57,11 @@ function Details({
   });
   return (
     <>
+      {initial.version !== task.version && (
+        <p role="alert">
+          Задачу изменили. Скопируйте свои правки и откройте её заново.
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
