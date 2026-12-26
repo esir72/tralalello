@@ -349,3 +349,59 @@ textarea {
   flex-direction: column;
   gap: 24px;
 }
+.lanes {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1;
+  overflow: auto;
+  min-height: 260px;
+  padding-bottom: 12px;
+}
+.lane,
+.addlane {
+  flex: 0 0 min(306px, 85vw);
+  background: #edf1ed;
+  border-radius: 14px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lanehead {
+  padding: 9px 10px 9px 16px;
+}
+.lanehead h2 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.statusdot {
+  width: 14px;
+  height: 14px;
+  border: 3px solid;
+  border-radius: 50%;
+  flex: none;
+}
+.btn.addlane {
+  flex-direction: row;
+  flex-basis: 210px;
+  color: #425147;
+  min-height: 52px;
+}
+input[type="radio"] {
+  appearance: none;
+  border-width: 6px;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  cursor: pointer;
+}
+input[type="radio"]:checked {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+input[type="radio"]:focus-visible {
+  outline: 3px solid #18553f;
+  outline-offset: 4px;
+}

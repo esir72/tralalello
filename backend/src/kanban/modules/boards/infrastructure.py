@@ -3,7 +3,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kanban.modules.boards.domain import Board, InvitationError, Member
+from kanban.modules.boards.domain import Board, Column, InvitationError, Member
+from kanban.modules.identity.domain import Conflict
 
 
 class SqlBoardsStore:
@@ -71,4 +72,46 @@ class SqlBoardsStore:
             text("""DELETE FROM board_members
  WHERE board_id=:bid AND user_id=:member AND NOT owner"""),
             dict(bid=bid, member=member),
+        )
+
+    async def lock_board(self, bid: UUID) -> None:
+        await self.db.execute(text("SELECT id FROM boards WHERE id=:bid FOR UPDATE"), dict(bid=bid))
+
+    async def columns(self, bid: UUID) -> list[Column]:
+        rows = await self.db.execute(
+            text("""SELECT id,title,color,completed,position
+ FROM columns WHERE board_id=:bid ORDER BY position,id"""),
+            dict(bid=bid),
+        )
+        return [Column(*r) for r in rows]
+
+    async def column(
+        self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
+    ) -> UUID:
+        sql = (
+            """INSERT INTO columns(board_id,title,color,completed,position)
+ VALUES(:bid,:title,:color,:completed,
+ (SELECT coalesce(max(position),0)+1024 FROM columns WHERE board_id=:bid))
+ RETURNING id"""
+            if not cid
+            else """UPDATE columns SET title=:title,color=:color,
+ completed=:completed WHERE id=:cid AND board_id=:bid RETURNING id"""
+        )
+        value: UUID | None = await self.db.scalar(
+            text(sql), dict(bid=bid, cid=cid, title=title, color=color, completed=completed)
+        )
+        if not value:
+            raise Conflict
+        return value
+
+    async def discard(self, bid: UUID, cid: UUID) -> None:
+        await self.db.execute(
+            text("DELETE FROM columns WHERE board_id=:bid AND id=:cid"), dict(bid=bid, cid=cid)
+        )
+
+    async def reorder(self, bid: UUID, ids: list[UUID]) -> None:
+        await self.db.execute(
+            text("""UPDATE columns SET position=:pos WHERE board_id=:bid
+ AND id=:cid"""),
+            [dict(bid=bid, cid=c, pos=i * 1024) for i, c in enumerate(ids, 1)],
         )
