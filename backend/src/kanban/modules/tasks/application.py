@@ -16,6 +16,10 @@ class TasksStore(Protocol):
     async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None: ...
     async def edit(self, tid: UUID, title: str, description: str, version: int) -> None: ...
     async def remove(self, tid: UUID) -> None: ...
+    async def detach(self, tid: UUID, bid: UUID) -> None: ...
+    async def move(
+        self, tid: UUID, bid: UUID, cid: UUID, version: int, before: UUID | None
+    ) -> None: ...
 
 
 class Action:
@@ -57,3 +61,29 @@ class DeleteTask(Action):
         async with self.uow.transaction():
             TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid, delete=True)
             await self.store.remove(tid)
+
+
+class AttachTask(Action):
+    async def execute(self, tid: UUID, bid: UUID, cid: UUID) -> None:
+        async with self.uow.transaction():
+            await self.store.board(bid, self.uid)
+            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            await self.store.attach(tid, bid, cid)
+
+
+class DetachTask(Action):
+    async def execute(self, tid: UUID, bid: UUID) -> None:
+        async with self.uow.transaction():
+            await self.store.board(bid, self.uid)
+            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            await self.store.detach(tid, bid)
+
+
+class MoveTask(Action):
+    async def execute(
+        self, tid: UUID, bid: UUID, cid: UUID, version: int, before: UUID | None
+    ) -> None:
+        async with self.uow.transaction():
+            await self.store.board(bid, self.uid)
+            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            await self.store.move(tid, bid, cid, version, before)

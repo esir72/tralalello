@@ -5,7 +5,7 @@ import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import { TaskPanel } from "./task-panel";
-import { AlignLeft } from "lucide-react";
+import { AlignLeft, Layers } from "lucide-react";
 // imports
 type Column = Model["Column"];
 const palette = [
@@ -121,7 +121,12 @@ export function Kanban({ bid }: { bid: string }) {
                   <div className="row">
                     <small>#{t.number}</small>
                     {t.description && <AlignLeft />}
-                    {/* placements */}
+                    {t.placements.length > 1 && (
+                      <span className="row ml-auto">
+                        <Layers />
+                        {t.placements.length}
+                      </span>
+                    )}
                   </div>
                 </Link>
               ))}

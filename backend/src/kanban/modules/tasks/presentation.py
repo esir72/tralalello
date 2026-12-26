@@ -4,7 +4,16 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from kanban.modules.tasks.application import BoardTasks, CreateTask, DeleteTask, EditTask, GetTask
+from kanban.modules.tasks.application import (
+    AttachTask,
+    BoardTasks,
+    CreateTask,
+    DeleteTask,
+    DetachTask,
+    EditTask,
+    GetTask,
+    MoveTask,
+)
 from kanban.modules.tasks.domain import Task
 
 
@@ -20,6 +29,15 @@ class NewTask(Title):
 class EditData(Title):
     description: str = Field(max_length=10000)
     version: int
+
+
+class Target(BaseModel):
+    cid: UUID
+
+
+class MoveData(Target):
+    version: int
+    before: UUID | None = None
 
 
 router = APIRouter(prefix="/api/v1", route_class=DishkaRoute, tags=["tasks"])
@@ -48,3 +66,18 @@ async def edit_task(action: FromDishka[EditTask], tid: UUID, data: EditData) -> 
 @router.delete("/tasks/{tid}")
 async def delete_task(action: FromDishka[DeleteTask], tid: UUID) -> None:
     await action.execute(tid)
+
+
+@router.post("/tasks/{tid}/placements/{bid}")
+async def attach_task(action: FromDishka[AttachTask], tid: UUID, bid: UUID, data: Target) -> None:
+    await action.execute(tid, bid, data.cid)
+
+
+@router.delete("/tasks/{tid}/placements/{bid}")
+async def detach_task(action: FromDishka[DetachTask], tid: UUID, bid: UUID) -> None:
+    await action.execute(tid, bid)
+
+
+@router.patch("/tasks/{tid}/placements/{bid}")
+async def move_task(action: FromDishka[MoveTask], tid: UUID, bid: UUID, data: MoveData) -> None:
+    await action.execute(tid, bid, data.cid, data.version, data.before)
