@@ -563,3 +563,30 @@ input[type="radio"]:focus-visible {
 .card small.row {
   gap: 4px;
 }
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow: auto;
+  flex: none;
+  padding: 4px;
+  margin: -8px -4px;
+}
+.toolbar > * {
+  flex: none;
+}
+.toolbar select,
+.toolbar input {
+  width: auto;
+  max-width: 210px;
+  padding: 8px 10px;
+}
+.btn.searchbutton {
+  justify-content: flex-start;
+}
+.mobilebar .searchbutton {
+  margin-left: auto;
+}
+.mobilebar .searchbutton small {
+  display: none;
+}
