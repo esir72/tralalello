@@ -15,7 +15,7 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={cache}>
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <App />
     </BrowserRouter>
   </QueryClientProvider>,

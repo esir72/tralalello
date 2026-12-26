@@ -67,7 +67,7 @@ export function Kanban({ bid }: { bid: string }) {
   const tag = search.get("tag") ?? "";
   const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
   function filter(key: string, v: string) {
-    const next = new URLSearchParams(search);
+    const next = new URLSearchParams(window.location.search);
     if (v) next.set(key, v);
     else next.delete(key);
     setSearch(next, { replace: true });
@@ -89,7 +89,7 @@ export function Kanban({ bid }: { bid: string }) {
       add("");
     },
   });
-  // hooks
+
   if (isLoading) return <p>Загрузка…</p>;
   return (
     <>
