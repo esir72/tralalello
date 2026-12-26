@@ -1,3 +1,4 @@
+import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -96,6 +97,7 @@ function Details({
         </div>
       </form>
       <Locations task={initial} close={close} />
+      <Comments tid={task.id} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button
           className="danger mt-auto"

@@ -12,6 +12,7 @@ from kanban.bootstrap.config import Settings
 from kanban.bootstrap.container import build_container
 from kanban.bootstrap.http import ErrorResponse, configure_http
 from kanban.modules.boards.presentation import router as boards_router
+from kanban.modules.comments.presentation import router as comments_router
 from kanban.modules.identity.presentation import router as auth_router
 from kanban.modules.inbox.presentation import router as inbox_router
 from kanban.modules.integrations.presentation import router as integrations_router
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_dishka(container, app)
     configure_http(app)
     mount(app, container)
+    app.include_router(comments_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(auth_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(integrations_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(inbox_router, dependencies=[Depends(HTTPBearer(auto_error=False))])

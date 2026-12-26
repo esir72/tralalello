@@ -129,3 +129,6 @@ async def test_workspace() -> None:
         updated = (await b.get(task)).json()
         assert updated["priority"] == "high" and updated["assigned_name"] == "Bob"
         assert updated["checklist"] == props["checklist"]
+        assert (await a.post(task + "/comments", json={"message": "Ready"})).status_code == 200
+        assert (await b.get(task + "/comments")).json()[0]["message"] == "Ready"
+        assert (await b.get("tasks/" + personal + "/comments")).status_code == 403
