@@ -26,7 +26,7 @@ export function Layout({
   });
   const links = (
     <>
-      <Link to="/" className="row navitem">
+      <Link to="/boards" className="row navitem">
         <Layers />
         Все доски
       </Link>
