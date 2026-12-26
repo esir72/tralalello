@@ -1,6 +1,10 @@
 :80 {
 	encode gzip
 
+	handle /mcp* {
+		reverse_proxy mcp:8081
+	}
+
 	handle /api/* {
 		reverse_proxy backend:8000
 	}

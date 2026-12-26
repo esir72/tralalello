@@ -65,6 +65,15 @@ services:
       timeout: 5s
       retries: 20
 
+  mcp:
+    build: ./mcp-server
+    environment:
+      KANBAN_API: http://backend:8000/api/v1
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+    depends_on:
+      backend:
+        condition: service_healthy
+
   frontend:
     build:
       context: .
