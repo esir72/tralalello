@@ -20,7 +20,14 @@ class SqlTasksStore:
             raise Forbidden
 
     async def read(
-        self, uid: UUID, bid: UUID | None = None, tid: UUID | None = None, inbox: bool = False
+        self,
+        uid: UUID,
+        bid: UUID | None = None,
+        tid: UUID | None = None,
+        inbox: bool = False,
+        query: str = "",
+        offset: int = 0,
+        limit: int | None = None,
     ) -> list[Task]:
         rows = await self.db.execute(
             text("""WITH visible AS (
@@ -34,8 +41,9 @@ class SqlTasksStore:
  AND (v.id IS NOT NULL OR (t.creator_id=:uid
  AND NOT EXISTS(SELECT FROM placements p WHERE p.task_id=t.id)))
  AND (NOT :inbox OR v.id IS NULL)
+ AND strpos(lower(t.title||' '||t.description),lower(:query))>0
  ORDER BY here.position,t.created DESC,t.id"""),
-            dict(uid=uid, bid=bid, tid=tid, inbox=inbox),
+            dict(uid=uid, bid=bid, tid=tid, inbox=inbox, query=query),
         )
         tasks: dict[UUID, Task] = {}
         for row in rows:
@@ -44,7 +52,7 @@ class SqlTasksStore:
             )
             if row[6]:
                 task.placements.append(Placement(*row[6:]))
-        return list(tasks.values())
+        return list(tasks.values())[offset : None if limit is None else offset + limit]
 
     async def get(self, uid: UUID, tid: UUID) -> Task | None:
         await self.db.execute(text("SELECT id FROM tasks WHERE id=:tid FOR UPDATE"), dict(tid=tid))

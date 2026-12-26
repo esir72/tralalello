@@ -1,7 +1,8 @@
+from typing import Annotated
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from kanban.modules.tasks.application import (
@@ -13,6 +14,7 @@ from kanban.modules.tasks.application import (
     EditTask,
     GetTask,
     MoveTask,
+    SearchTasks,
 )
 from kanban.modules.tasks.domain import Task
 
@@ -81,3 +83,13 @@ async def detach_task(action: FromDishka[DetachTask], tid: UUID, bid: UUID) -> N
 @router.patch("/tasks/{tid}/placements/{bid}")
 async def move_task(action: FromDishka[MoveTask], tid: UUID, bid: UUID, data: MoveData) -> None:
     await action.execute(tid, bid, data.cid, data.version, data.before)
+
+
+@router.get("/tasks")
+async def search_tasks(
+    action: FromDishka[SearchTasks],
+    q: Annotated[str, Query(max_length=250)] = "",
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[Task]:
+    return await action.execute(q, offset, limit)

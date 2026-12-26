@@ -103,3 +103,18 @@ async def test_workspace() -> None:
         assert (await b.delete(dest)).status_code == 200
         assert (await a.get("inbox")).json()[0]["id"] == personal
         assert (await b.get("inbox")).json() == []
+        token = (await b.post("tokens", json={"name": "Test"})).json()
+        token_id = (await b.get("tokens")).json()[0]["id"]
+        assert token not in (await b.get("tokens")).text
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://test/api/v1/",
+            headers={"Authorization": "Bearer " + token},
+        ) as agent:
+            assert len((await agent.get("tasks?q=Shared&limit=1")).json()) == 1
+            assert (await agent.get("tasks?q=Shared&offset=1")).json() == []
+            assert (await agent.get("tokens")).status_code == 403
+            assert (await agent.get("tasks/" + personal)).status_code == 403
+            assert (await agent.post("inbox", json={"title": "via PAT"})).status_code == 201
+            assert (await b.delete("tokens/" + token_id)).status_code == 200
+            assert (await agent.get("boards")).status_code == 401

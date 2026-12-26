@@ -1,3 +1,4 @@
+import { Tokens } from "../features/tokens";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -101,6 +102,7 @@ export function Layout({
               Выйти
             </Button>
           </form>
+          <Tokens />
         </Dialog>
       )}
     </div>
