@@ -114,6 +114,9 @@ class SqlTasksStore:
                 text("""WITH props AS (SELECT CAST(:attrs AS jsonb) val)
  UPDATE tasks SET priority=val->>'priority',due=(val->>'due')::date,
  labels=ARRAY(SELECT jsonb_array_elements_text(val->'labels')),checklist=val->'checklist',
+ assigned_by=CASE WHEN val->>'assignee'='keep' THEN assigned_by
+ WHEN val->>'assignee' IN ('',CAST(CAST(:uid AS uuid) AS text)) THEN NULL
+ WHEN assignee IS DISTINCT FROM (val->>'assignee')::uuid THEN :uid ELSE assigned_by END,
  assignee=CASE WHEN val->>'assignee'='keep' THEN assignee
  ELSE nullif(val->>'assignee','')::uuid END
  FROM props WHERE tasks.id=:tid AND CASE

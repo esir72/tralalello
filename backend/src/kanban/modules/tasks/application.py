@@ -2,6 +2,7 @@ from typing import Protocol
 from uuid import UUID
 
 from kanban.modules.identity.domain import User
+from kanban.modules.notifications.application import Notifications
 from kanban.modules.tasks.domain import Task, TaskAccessPolicy
 from kanban.shared.uow import UnitOfWork
 
@@ -39,10 +40,11 @@ class TasksStore(Protocol):
 
 
 class Action:
-    def __init__(self, store: TasksStore, uow: UnitOfWork, user: User):
+    def __init__(self, notices: Notifications, store: TasksStore, uow: UnitOfWork, user: User):
         self.store = store
         self.uow = uow
         self.uid = user.id
+        self.notices = notices
 
 
 class BoardTasks(Action):
@@ -70,8 +72,10 @@ class EditTask(Action):
         self, tid: UUID, title: str, description: str, version: int, properties: str | None
     ) -> None:
         async with self.uow.transaction():
-            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            before = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
             await self.store.edit(tid, title, description, version, properties, self.uid)
+            if properties:
+                await self.notices.edited(tid, before.assignee, before.due)
 
 
 class DeleteTask(Action):
@@ -103,8 +107,10 @@ class MoveTask(Action):
     ) -> None:
         async with self.uow.transaction():
             await self.store.board(bid, self.uid)
-            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            task = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
             await self.store.move(tid, bid, cid, version, before)
+            if any(p.board_id == bid and p.column_id != cid for p in task.placements):
+                await self.notices.moved(tid, bid, cid)
 
 
 class SearchTasks(Action):
