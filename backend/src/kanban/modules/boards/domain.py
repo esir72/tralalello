@@ -29,3 +29,12 @@ class Member:
 
 class InvitationError(Conflict):
     message = "Пользователь не зарегистрирован или уже участвует в доске."
+
+
+@dataclass(frozen=True)
+class Column:
+    id: UUID
+    title: str
+    color: str
+    completed: bool
+    position: int

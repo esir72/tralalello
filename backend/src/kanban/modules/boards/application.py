@@ -1,8 +1,8 @@
 from typing import Protocol
 from uuid import UUID
 
-from kanban.modules.boards.domain import Board, BoardAccessPolicy, Member
-from kanban.modules.identity.domain import Forbidden, User
+from kanban.modules.boards.domain import Board, BoardAccessPolicy, Column, Member
+from kanban.modules.identity.domain import Conflict, Forbidden, User
 from kanban.shared.uow import UnitOfWork
 
 
@@ -15,6 +15,13 @@ class BoardsStore(Protocol):
     async def members(self, bid: UUID) -> list[Member]: ...
     async def invite(self, bid: UUID, email: str) -> None: ...
     async def kick(self, bid: UUID, member: UUID) -> None: ...
+    async def lock_board(self, bid: UUID) -> None: ...
+    async def columns(self, bid: UUID) -> list[Column]: ...
+    async def column(
+        self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
+    ) -> UUID: ...
+    async def discard(self, bid: UUID, cid: UUID) -> None: ...
+    async def reorder(self, bid: UUID, ids: list[UUID]) -> None: ...
 
 
 class Action:
@@ -72,3 +79,38 @@ class Kick(Action):
             if role and self.uid == member:
                 raise Forbidden
             await self.store.kick(bid, member)
+
+
+class ListColumns(Action):
+    async def execute(self, bid: UUID) -> list[Column]:
+        BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+        return await self.store.columns(bid)
+
+
+class SaveColumn(Action):
+    async def execute(
+        self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
+    ) -> UUID:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+            await self.store.lock_board(bid)
+            return await self.store.column(bid, cid, title, color, completed)
+
+
+class DeleteColumn(Action):
+    async def execute(self, bid: UUID, cid: UUID) -> None:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+            await self.store.lock_board(bid)
+            await self.store.discard(bid, cid)
+
+
+class ReorderColumns(Action):
+    async def execute(self, bid: UUID, ids: list[UUID]) -> None:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+            await self.store.lock_board(bid)
+            cols = await self.store.columns(bid)
+            if not cols or len(ids) != len(cols) or set(ids) != {c.id for c in cols}:
+                raise Conflict
+            await self.store.reorder(bid, ids)

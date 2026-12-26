@@ -7,13 +7,17 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from kanban.modules.boards.application import (
     CreateBoard,
     DeleteBoard,
+    DeleteColumn,
     EditBoard,
     Invite,
     Kick,
     ListBoards,
+    ListColumns,
     Members,
+    ReorderColumns,
+    SaveColumn,
 )
-from kanban.modules.boards.domain import Board, Member
+from kanban.modules.boards.domain import Board, Column, Member
 
 
 class BoardData(BaseModel):
@@ -25,6 +29,14 @@ class BoardData(BaseModel):
 
 class InviteData(BaseModel):
     email: EmailStr
+
+
+class ColumnData(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=80)
+    color: str = Field(pattern="^#[a-fA-F0-9]{6}$")
+    completed: bool = False
+    cid: UUID | None = None
 
 
 router = APIRouter(prefix="/api/v1", route_class=DishkaRoute, tags=["boards"])
@@ -65,3 +77,23 @@ async def invite(action: FromDishka[Invite], bid: UUID, data: InviteData) -> Non
 @router.delete("/boards/{bid}/members/{member}")
 async def kick(action: FromDishka[Kick], bid: UUID, member: UUID) -> None:
     await action.execute(bid, member)
+
+
+@router.get("/boards/{bid}/columns")
+async def list_columns(action: FromDishka[ListColumns], bid: UUID) -> list[Column]:
+    return await action.execute(bid)
+
+
+@router.put("/boards/{bid}/columns")
+async def save_column(action: FromDishka[SaveColumn], bid: UUID, data: ColumnData) -> UUID:
+    return await action.execute(bid, data.cid, data.title, data.color, data.completed)
+
+
+@router.delete("/boards/{bid}/columns/{cid}")
+async def delete_column(action: FromDishka[DeleteColumn], bid: UUID, cid: UUID) -> None:
+    await action.execute(bid, cid)
+
+
+@router.put("/boards/{bid}/order")
+async def reorder_columns(action: FromDishka[ReorderColumns], bid: UUID, ids: list[UUID]) -> None:
+    await action.execute(bid, ids)

@@ -14,6 +14,7 @@ import { Layout } from "../app/layout";
 import { Button, Dialog, Field, Menu, Problem } from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
+import { Kanban } from "../widgets/kanban";
 // imports
 const icons = {
   layers: Layers,
@@ -259,7 +260,7 @@ function Workspace({
         )}
       </header>
       <Problem error={remove.error} />
-      {/* content */}
+      <Kanban bid={board.id} />
     </section>
   );
 }
