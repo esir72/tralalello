@@ -1,0 +1,345 @@
+import { ListView } from "./list-view";
+import { List, Columns3 } from "lucide-react";
+import { Labels, Meta } from "../features/properties";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { CheckCircle2, Plus } from "lucide-react";
+import { api, cache, type Model } from "../shared/api";
+import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
+import { Link, useSearchParams } from "react-router-dom";
+import { TaskPanel } from "./task-panel";
+import { AlignLeft, Layers } from "lucide-react";
+import { Lane, DragBoard, DraggableCard } from "../features/drag";
+type Column = Model["Column"];
+const palette = [
+  "#748377",
+  "#3677c1",
+  "#b6742c",
+  "#935ec0",
+  "#298365",
+  "#c55350",
+];
+export function Kanban({ bid }: { bid: string }) {
+  const params = { path: { bid } };
+  const key = ["board", bid];
+  const refresh = async () => {
+    await cache.invalidateQueries({ queryKey: key });
+  };
+  const {
+    data: cols = [],
+    error,
+    isLoading,
+  } = useQuery({
+    queryKey: [...key, "columns"],
+    queryFn: async () =>
+      (await api.GET("/api/v1/boards/{bid}/columns", { params })).data ?? [],
+  });
+  const [editing, edit] = useState<Column | "new" | null>(null);
+  const change = useMutation({
+    mutationFn: async (action: () => Promise<unknown>) => {
+      await action();
+      await refresh();
+      edit(null);
+    },
+  });
+  const order = (ids: string[]) =>
+    change.mutate(() =>
+      api.PUT("/api/v1/boards/{bid}/order", { params, body: ids }),
+    );
+  function shift(i: number, j: number) {
+    const ids = cols.map((c) => c.id);
+    ids.splice(j, 0, ...ids.splice(i, 1));
+    order(ids);
+  }
+  const column = editing === "new" ? null : editing;
+  const [search, setSearch] = useSearchParams();
+  const tid = search.get("task");
+  const [adding, add] = useState("");
+  const cards = useQuery({
+    queryKey: [...key, "tasks"],
+    queryFn: async () =>
+      (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
+  });
+  const all = cards.data ?? [];
+  const list = search.get("view") === "list";
+  const q = search.get("q") ?? "";
+  const priority = search.get("priority") ?? "";
+  const tag = search.get("tag") ?? "";
+  const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
+  function filter(key: string, v: string) {
+    const next = new URLSearchParams(window.location.search);
+    if (v) next.set(key, v);
+    else next.delete(key);
+    setSearch(next, { replace: true });
+  }
+  const visible = all.filter(
+    (t) =>
+      (!priority || priority === t.priority) &&
+      (!tag || t.labels.includes(tag)) &&
+      (t.title + " " + t.description).toLowerCase().includes(q.toLowerCase()),
+  );
+  const tasks = (cid: string) =>
+    visible.filter((t) =>
+      t.placements.some((p) => p.board_id === bid && p.column_id === cid),
+    );
+  const create = useMutation({
+    mutationFn: async (body: { title: string; cid: string }) => {
+      await api.POST("/api/v1/boards/{bid}/tasks", { params, body });
+      await refresh();
+      add("");
+    },
+  });
+
+  if (isLoading) return <p>Загрузка…</p>;
+  return (
+    <>
+      <Problem error={error ?? change.error} />
+      <Problem error={cards.error} />
+      <div className="toolbar">
+        <div className="toggle">
+          <Button aria-pressed={!list} onClick={() => filter("view", "")}>
+            <Columns3 />
+            Доска
+          </Button>
+          <Button aria-pressed={list} onClick={() => filter("view", "list")}>
+            <List />
+            Список
+          </Button>
+        </div>
+        <input
+          aria-label="Поиск на доске"
+          type="search"
+          value={q}
+          placeholder="Поиск на доске"
+          onChange={(e) => filter("q", e.target.value)}
+        />
+        <select
+          aria-label="Приоритет"
+          value={priority}
+          onChange={(e) => filter("priority", e.target.value)}
+        >
+          <option value="">Любой приоритет</option>
+          <option value="high">Высокий</option>
+          <option value="normal">Обычный</option>
+          <option value="low">Низкий</option>
+        </select>
+        {(tags.length > 0 || tag) && (
+          <select
+            aria-label="Метка"
+            value={tag}
+            onChange={(e) => filter("tag", e.target.value)}
+          >
+            <option value="">Все метки</option>
+            {tags.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
+        {(q || priority || tag) && (
+          <Button onClick={() => setSearch(list ? { view: "list" } : {})}>
+            Сбросить ({visible.length})
+          </Button>
+        )}
+      </div>
+      {list && cols.length ? (
+        <ListView bid={bid} cols={cols} search={search} tasks={tasks} />
+      ) : (
+        <DragBoard bid={bid} cols={cols} all={all}>
+          <div className="lanes">
+            {cols.map((c, i) => (
+              <Lane key={c.id} id={c.id}>
+                <div className="row lanehead">
+                  {c.completed ? (
+                    <CheckCircle2 color={c.color} />
+                  ) : (
+                    <span
+                      className="statusdot"
+                      style={{ borderColor: c.color }}
+                    />
+                  )}
+                  <h2 className="grow">{c.title}</h2>
+                  <small>{tasks(c.id).length}</small>
+                  <Button
+                    aria-label={"Добавить в " + c.title}
+                    onClick={() => add(c.id)}
+                  >
+                    <Plus />
+                  </Button>
+                  <Menu
+                    title={"Колонка " + c.title}
+                    items={{
+                      Изменить: () => edit(c),
+                      ...(i > 0
+                        ? { "Сдвинуть влево": () => shift(i, i - 1) }
+                        : {}),
+                      ...(i < cols.length - 1
+                        ? { "Сдвинуть вправо": () => shift(i, i + 1) }
+                        : {}),
+                      Удалить: () => {
+                        if (confirm("Удалить пустую колонку?"))
+                          change.mutate(() =>
+                            api.DELETE("/api/v1/boards/{bid}/columns/{cid}", {
+                              params: { path: { bid, cid: c.id } },
+                            }),
+                          );
+                      },
+                    }}
+                  />
+                </div>
+                <div className="cards">
+                  {tasks(c.id).map((t) => (
+                    <DraggableCard key={t.id} id={t.id}>
+                      <Link
+                        className="card"
+                        to={
+                          "?" +
+                          new URLSearchParams([
+                            ...search,
+                            ["task", t.id],
+                          ]).toString()
+                        }
+                      >
+                        <Labels task={t} />
+                        <strong>{t.title}</strong>
+                        {t.description && (
+                          <p className="line-clamp-2 text-muted">
+                            {t.description}
+                          </p>
+                        )}
+                        <div className="row flex-wrap">
+                          <small>#{t.number}</small>
+                          <Meta task={t} />
+                          {t.description && <AlignLeft />}
+                          {t.placements.length > 1 && (
+                            <span className="row ml-auto">
+                              <Layers />
+                              {t.placements.length}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    </DraggableCard>
+                  ))}
+                  {adding === c.id ? (
+                    <form
+                      className="quick"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        create.mutate({
+                          title: String(
+                            new FormData(e.currentTarget).get("title"),
+                          ),
+                          cid: c.id,
+                        });
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        aria-label="Название задачи"
+                        name="title"
+                        placeholder="Что нужно сделать?"
+                        required
+                        maxLength={250}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") add("");
+                        }}
+                      />
+                      <Problem error={create.error} />
+                      <div className="row">
+                        <Button
+                          className="primary"
+                          type="submit"
+                          disabled={create.isPending}
+                        >
+                          Добавить
+                        </Button>
+                        <Button onClick={() => add("")}>Отмена</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <Button className="newtask" onClick={() => add(c.id)}>
+                      <Plus />
+                      Добавить задачу
+                    </Button>
+                  )}
+                </div>
+              </Lane>
+            ))}
+            <Button className="addlane" onClick={() => edit("new")}>
+              <Plus />
+              Добавить колонку
+            </Button>
+          </div>
+        </DragBoard>
+      )}
+      {tid && <TaskPanel tid={tid} close={() => filter("task", "")} />}
+      {editing && (
+        <Dialog
+          title={column ? "Изменить колонку" : "Новая колонка"}
+          close={() => {
+            edit(null);
+            change.reset();
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              change.mutate(() =>
+                api.PUT("/api/v1/boards/{bid}/columns", {
+                  params,
+                  body: {
+                    title: String(f.get("title")),
+                    cid: column?.id ?? null,
+                    color: String(f.get("color")),
+                    completed: f.has("done"),
+                  },
+                }),
+              );
+            }}
+          >
+            <Field
+              label="Название колонки"
+              name="title"
+              required
+              maxLength={80}
+              defaultValue={column?.title}
+            />
+            <div className="row">
+              {palette.map((color, i) => (
+                <input
+                  key={color}
+                  type="radio"
+                  name="color"
+                  aria-label={"Оттенок " + (i + 1)}
+                  value={color}
+                  defaultChecked={
+                    color ===
+                    (column?.color ?? palette[cols.length % palette.length])
+                  }
+                  style={{ accentColor: color, borderColor: color }}
+                />
+              ))}
+            </div>
+            <label className="row">
+              <input
+                type="checkbox"
+                name="done"
+                defaultChecked={column?.completed}
+              />
+              Задачи здесь завершены
+            </label>
+            <Problem error={change.error} />
+            <Button
+              className="primary"
+              type="submit"
+              disabled={change.isPending}
+            >
+              Сохранить
+            </Button>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}

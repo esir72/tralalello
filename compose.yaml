@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: kanban
+      POSTGRES_USER: kanban
+      POSTGRES_PASSWORD_FILE: /credentials/password
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        if [ ! -s /credentials/password ]; then
+          umask 077
+          head -c 36 /dev/urandom | base64 > /credentials/password
+        fi
+        exec docker-entrypoint.sh postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - credentials:/credentials
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kanban", "-d", "kanban"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  provision:
+    image: postgres:16
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: kanban
+      PGDATABASE: kanban
+    volumes:
+      - ./infrastructure/postgres/provision.sh:/provision.sh:ro
+      - credentials:/credentials:ro
+      - app-secret:/app-secret
+      - migration-secret:/migration-secret
+    entrypoint: ["bash", "/provision.sh"]
+
+  migrations:
+    build: ./backend
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+    environment:
+      DB_USER: kanban_migrator
+    volumes:
+      - migration-secret:/run/secrets:ro
+    command: [".venv/bin/alembic", "upgrade", "head"]
+
+  backend:
+    environment:
+      SECURE_COOKIE: "${SECURE_COOKIE:-false}"
+    build: ./backend
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    volumes:
+      - app-secret:/run/secrets:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  mcp:
+    build: ./mcp-server
+    environment:
+      KANBAN_API: http://backend:8000/api/v1
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  credentials:
+  app-secret:
+  migration-secret:

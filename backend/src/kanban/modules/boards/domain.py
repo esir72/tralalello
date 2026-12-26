@@ -1,0 +1,44 @@
+from dataclasses import dataclass
+from uuid import UUID
+
+from kanban.modules.identity.domain import Conflict, Forbidden
+
+
+@dataclass(frozen=True)
+class Board:
+    id: UUID
+    title: str
+    color: str
+    icon: str
+    owner: bool
+
+
+class BoardAccessPolicy:
+    @staticmethod
+    def require(role: bool | None, owner: bool = False) -> None:
+        if role is None or (owner and not role):
+            raise Forbidden
+
+
+@dataclass(frozen=True)
+class Member:
+    id: UUID
+    name: str
+    owner: bool
+
+
+class InvitationError(Conflict):
+    message = "Пользователь не зарегистрирован или уже участвует в доске."
+
+
+@dataclass(frozen=True)
+class Column:
+    id: UUID
+    title: str
+    color: str
+    completed: bool
+    position: int
+
+
+class ColumnOccupied(Conflict):
+    message = "Сначала перенесите задачи в другую колонку."

@@ -1,0 +1,140 @@
+import os
+from secrets import token_hex
+
+import httpx
+import pytest
+
+from kanban.bootstrap.config import Settings
+from kanban.main import create_app
+
+pytestmark = pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="isolated database")
+
+
+@pytest.mark.asyncio
+async def test_workspace() -> None:
+    settings = Settings()
+    assert settings.db_name == "kanban_test"
+    app = create_app(settings)
+    transport = httpx.ASGITransport(app=app)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as a,
+        httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as b,
+    ):
+        creds = dict(email=token_hex(8) + "@example.org", password=token_hex())
+        body = dict(**creds, name="Alice")
+        assert (await a.post("auth/register", json=body)).status_code == 403
+        for client in (a, b):
+            client.headers["X-Kanban"] = "web"
+        assert (await a.post("auth/register", json=body)).status_code == 201
+        assert (await b.post("auth/register", json=body)).status_code == 409
+        assert (await a.get("auth/me")).json()["name"] == "Alice"
+        await a.post("auth/logout")
+        assert (await a.get("auth/me")).status_code == 401
+        assert (
+            await a.post("auth/login", json=dict(creds, password=token_hex()))
+        ).status_code == 401
+        assert (await a.post("auth/login", json=creds)).status_code == 200
+        assert (await a.patch("auth/me", json={"name": "Alisa"})).status_code == 200
+        assert (await a.get("auth/me")).json()["name"] == "Alisa"
+        other = dict(name="Bob", email=token_hex(8) + "@example.org", password=token_hex())
+        assert (await b.post("auth/register", json=other)).status_code == 201
+        board = dict(title="Roadmap", color="#004422", icon="box")
+        bid = (await a.post("boards", json=board)).json()
+        second = (await a.post("boards", json=board)).json()
+        url = f"boards/{bid}"
+        assert (await b.get("boards")).json() == []
+        assert (await b.delete(url)).status_code == 403
+        assert (await a.put(url, json=dict(board, title="Sprint"))).status_code == 200
+        assert (await a.get("boards")).json()[0]["title"] == "Sprint" and second != bid
+        members = url + "/members"
+        invite = dict(email=other["email"])
+        assert (await a.post(members, json=invite)).status_code == 200
+        assert (await a.post(members, json=invite)).status_code == 409
+        assert (await b.post(members, json=invite)).status_code == 403
+        assert len((await b.get("boards")).json()) == 1
+        bob = (await b.get("auth/me")).json()["id"]
+        assert (await a.delete(members + "/" + bob)).status_code == 200
+        assert (await b.get(members)).status_code == 403
+        assert (await a.post(members, json=invite)).status_code == 200
+        cols = url + "/columns"
+        todo = dict(title="Todo", color="#008877")
+        c1 = (await b.put(cols, json=todo)).json()
+        c2 = (await a.put(cols, json=dict(todo, title="Done", completed=True))).json()
+        c3 = (await a.put(f"boards/{second}/columns", json=todo)).json()
+        assert (await a.put(url + "/order", json=[c2, c3])).status_code == 409
+        assert (await b.put(url + "/order", json=[c2, c1])).status_code == 200
+        assert (await a.get(cols)).json()[0]["id"] == c2
+        assert (await b.put(cols, json=dict(todo, cid=c3))).status_code == 409
+        cards = url + "/tasks"
+        tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
+        task = f"tasks/{tid}"
+        assert (await a.delete(cols + "/" + c1)).status_code == 409
+        assert (await b.get(task)).json()["title"] == "API"
+        change = dict(title="New API", description="Test", version=1)
+        assert (await b.patch(task, json=change)).status_code == 200
+        assert (await a.patch(task, json=change)).status_code == 409
+        assert (await b.delete(task)).status_code == 403
+        assert (await a.get(cards)).json()[0]["version"] == 2
+        target = task + "/placements/" + second
+        assert (await a.post(target, json=dict(cid=c3))).status_code == 200
+        assert (await a.post(target, json=dict(cid=c3))).status_code == 409
+        assert len((await b.get(task)).json()["placements"]) == 1
+        assert (await b.delete(target)).status_code == 403
+        move = task + "/placements/" + bid
+        assert (await b.patch(move, json=dict(cid=c2, version=1))).status_code == 200
+        assert (await a.patch(move, json=dict(cid=c1, version=1))).status_code == 409
+        details = (await a.get(task)).json()
+        positions = {p["board_id"]: p["column_id"] for p in details["placements"]}
+        assert positions == {bid: c2, second: c3}
+        assert (
+            await b.patch(task, json=dict(change, title="Shared", version=2))
+        ).status_code == 200
+        assert (await a.get(f"boards/{second}/tasks")).json()[0]["title"] == "Shared"
+        personal = (await a.post("inbox", json={"title": "Read docs"})).json()
+        assert (await a.get("inbox")).json()[0]["id"] == personal
+        assert (await b.get("inbox")).json() == []
+        assert (await b.get("tasks/" + personal)).status_code == 403
+        dest = f"tasks/{personal}/placements/{bid}"
+        assert (await a.post(dest, json=dict(cid=c3))).status_code == 409
+        assert len((await a.get("inbox")).json()) == 1
+        assert (await a.post(dest, json=dict(cid=c2))).status_code == 200
+        assert (await a.get("inbox")).json() == []
+        assert (await b.delete(dest)).status_code == 200
+        assert (await a.get("inbox")).json()[0]["id"] == personal
+        assert (await b.get("inbox")).json() == []
+        token = (await b.post("tokens", json={"name": "Test"})).json()
+        token_id = (await b.get("tokens")).json()[0]["id"]
+        assert token not in (await b.get("tokens")).text
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://test/api/v1/",
+            headers={"Authorization": "Bearer " + token},
+        ) as agent:
+            assert len((await agent.get("tasks?q=Shared&limit=1")).json()) == 1
+            assert (await agent.get("tasks?q=Shared&offset=1")).json() == []
+            assert (await agent.get("tokens")).status_code == 403
+            assert (await agent.get("tasks/" + personal)).status_code == 403
+            assert (await agent.post("inbox", json={"title": "via PAT"})).status_code == 201
+            assert (await b.delete("tokens/" + token_id)).status_code == 200
+            assert (await agent.get("boards")).status_code == 401
+        props = dict(
+            priority="high",
+            labels=["API"],
+            due="2027-01-05",
+            assignee=bob,
+            checklist=[dict(text="Review", done=False)],
+        )
+        assert (await a.patch(task, json=dict(change, version=3, fields=props))).status_code == 200
+        updated = (await b.get(task)).json()
+        assert updated["priority"] == "high" and updated["assigned_name"] == "Bob"
+        assert updated["checklist"] == props["checklist"]
+        assert (await a.post(task + "/comments", json={"message": "Ready"})).status_code == 200
+        assert (await b.get(task + "/comments")).json()[0]["message"] == "Ready"
+        assert (await b.get("tasks/" + personal + "/comments")).status_code == 403
+        assert len((await b.get("my-tasks")).json()) == 1
+        assert (await a.get("my-tasks")).json() == []
+        assert (
+            await a.patch(task, json=dict(change, version=4, fields=dict(props, assignee="")))
+        ).is_success
+        assert (await b.get("my-tasks")).json() == []

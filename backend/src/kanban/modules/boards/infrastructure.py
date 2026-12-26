@@ -1,0 +1,129 @@
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from kanban.modules.boards.domain import (
+    Board,
+    Column,
+    ColumnOccupied,
+    InvitationError,
+    Member,
+)
+from kanban.modules.identity.domain import Conflict
+
+
+class SqlBoardsStore:
+    def __init__(self, session: AsyncSession):
+        self.db = session
+
+    async def access(self, bid: UUID, uid: UUID) -> bool | None:
+        role: bool | None = await self.db.scalar(
+            text("""SELECT owner FROM board_members
+ WHERE board_id=:bid AND user_id=:uid FOR UPDATE"""),
+            dict(bid=bid, uid=uid),
+        )
+        return role
+
+    async def boards(self, uid: UUID) -> list[Board]:
+        rows = await self.db.execute(
+            text("""SELECT id,title,color,icon,owner
+ FROM boards JOIN board_members ON board_id=id WHERE user_id=:uid ORDER BY created"""),
+            dict(uid=uid),
+        )
+        return [Board(*row) for row in rows]
+
+    async def create(self, uid: UUID, title: str, color: str, icon: str) -> UUID:
+        bid: UUID = (
+            await self.db.execute(
+                text("""INSERT INTO boards(title,color,icon)
+ VALUES(:title,:color,:icon) RETURNING id"""),
+                dict(title=title, color=color, icon=icon),
+            )
+        ).scalar_one()
+        await self.db.execute(
+            text("""INSERT INTO board_members VALUES(:bid,:uid,true)"""), dict(bid=bid, uid=uid)
+        )
+        return bid
+
+    async def edit(self, bid: UUID, title: str, color: str, icon: str) -> None:
+        await self.db.execute(
+            text("""UPDATE boards SET title=:title,color=:color,icon=:icon
+ WHERE id=:bid"""),
+            dict(bid=bid, title=title, color=color, icon=icon),
+        )
+
+    async def remove(self, bid: UUID) -> None:
+        await self.db.execute(text("DELETE FROM boards WHERE id=:bid"), dict(bid=bid))
+
+    async def members(self, bid: UUID) -> list[Member]:
+        rows = await self.db.execute(
+            text("""SELECT id,name,owner FROM board_members
+ JOIN users ON user_id=id WHERE board_id=:bid ORDER BY owner DESC,name"""),
+            dict(bid=bid),
+        )
+        return [Member(*r) for r in rows]
+
+    async def invite(self, bid: UUID, email: str) -> None:
+        res = await self.db.scalar(
+            text("""INSERT INTO board_members(board_id,user_id)
+ SELECT :bid,id FROM users WHERE email=:email ON CONFLICT DO NOTHING RETURNING user_id"""),
+            dict(bid=bid, email=email),
+        )
+        if not res:
+            raise InvitationError
+
+    async def kick(self, bid: UUID, member: UUID) -> None:
+        await self.db.execute(
+            text("""DELETE FROM board_members
+ WHERE board_id=:bid AND user_id=:member AND NOT owner"""),
+            dict(bid=bid, member=member),
+        )
+
+    async def lock_board(self, bid: UUID) -> None:
+        await self.db.execute(text("SELECT id FROM boards WHERE id=:bid FOR UPDATE"), dict(bid=bid))
+
+    async def columns(self, bid: UUID) -> list[Column]:
+        rows = await self.db.execute(
+            text("""SELECT id,title,color,completed,position
+ FROM columns WHERE board_id=:bid ORDER BY position,id"""),
+            dict(bid=bid),
+        )
+        return [Column(*r) for r in rows]
+
+    async def column(
+        self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
+    ) -> UUID:
+        sql = (
+            """INSERT INTO columns(board_id,title,color,completed,position)
+ VALUES(:bid,:title,:color,:completed,
+ (SELECT coalesce(max(position),0)+1024 FROM columns WHERE board_id=:bid))
+ RETURNING id"""
+            if not cid
+            else """UPDATE columns SET title=:title,color=:color,
+ completed=:completed WHERE id=:cid AND board_id=:bid RETURNING id"""
+        )
+        value: UUID | None = await self.db.scalar(
+            text(sql), dict(bid=bid, cid=cid, title=title, color=color, completed=completed)
+        )
+        if not value:
+            raise Conflict
+        return value
+
+    async def discard(self, bid: UUID, cid: UUID) -> None:
+        if await self.db.scalar(
+            text("""SELECT 1 FROM placements
+ WHERE column_id=:cid AND board_id=:bid LIMIT 1"""),
+            dict(bid=bid, cid=cid),
+        ):
+            raise ColumnOccupied
+        await self.db.execute(
+            text("DELETE FROM columns WHERE board_id=:bid AND id=:cid"), dict(bid=bid, cid=cid)
+        )
+
+    async def reorder(self, bid: UUID, ids: list[UUID]) -> None:
+        await self.db.execute(
+            text("""UPDATE columns SET position=:pos WHERE board_id=:bid
+ AND id=:cid"""),
+            [dict(bid=bid, cid=c, pos=i * 1024) for i, c in enumerate(ids, 1)],
+        )
