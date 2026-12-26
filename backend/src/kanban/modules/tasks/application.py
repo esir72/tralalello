@@ -21,7 +21,15 @@ class TasksStore(Protocol):
     async def get(self, uid: UUID, tid: UUID) -> Task | None: ...
     async def create(self, uid: UUID, title: str) -> UUID: ...
     async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None: ...
-    async def edit(self, tid: UUID, title: str, description: str, version: int) -> None: ...
+    async def edit(
+        self,
+        tid: UUID,
+        title: str,
+        description: str,
+        version: int,
+        properties: str | None,
+        uid: UUID,
+    ) -> None: ...
     async def remove(self, tid: UUID) -> None: ...
     async def detach(self, tid: UUID, bid: UUID) -> None: ...
     async def move(
@@ -57,10 +65,12 @@ class CreateTask(Action):
 
 
 class EditTask(Action):
-    async def execute(self, tid: UUID, title: str, description: str, version: int) -> None:
+    async def execute(
+        self, tid: UUID, title: str, description: str, version: int, properties: str | None
+    ) -> None:
         async with self.uow.transaction():
             TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
-            await self.store.edit(tid, title, description, version)
+            await self.store.edit(tid, title, description, version, properties, self.uid)
 
 
 class DeleteTask(Action):

@@ -525,3 +525,41 @@ input[type="radio"]:focus-visible {
 .inboxitem svg {
   color: var(--color-muted);
 }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.label {
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  border-radius: 6px;
+  color: #245942;
+  background: #d9efe0;
+}
+.tone1 {
+  background: #ffead4;
+  color: #88431f;
+}
+.tone2 {
+  background: #dfeafa;
+  color: #295383;
+}
+.tone3 {
+  background: #f8e1e4;
+  color: #8a3743;
+}
+.tone4 {
+  background: #eae5fb;
+  color: #5d4399;
+}
+.card .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+.card small.row {
+  gap: 4px;
+}

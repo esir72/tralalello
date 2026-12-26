@@ -396,6 +396,13 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** CheckItem */
+    CheckItem: {
+      /** Text */
+      text: string;
+      /** Done */
+      done: boolean;
+    };
     /** Column */
     Column: {
       /**
@@ -440,6 +447,7 @@ export interface components {
     EditData: {
       /** Title */
       title: string;
+      fields?: components["schemas"]["Properties"] | null;
       /** Description */
       description: string;
       /** Version */
@@ -524,6 +532,22 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** Properties */
+    Properties: {
+      /**
+       * Priority
+       * @enum {string}
+       */
+      priority: "normal" | "high" | "low";
+      /** Due */
+      due: string | null;
+      /** Labels */
+      labels: string[];
+      /** Checklist */
+      checklist: components["schemas"]["CheckItem"][];
+      /** Assignee */
+      assignee: string | ("keep" | "");
+    };
     /** Registration */
     Registration: {
       /** Name */
@@ -566,6 +590,20 @@ export interface components {
       version: number;
       /** Placements */
       placements: components["schemas"]["Placement"][];
+      /** Priority */
+      priority: string;
+      /** Due */
+      due: string | null;
+      /** Labels */
+      labels: string[];
+      /** Checklist */
+      checklist: {
+        [key: string]: string | boolean;
+      }[];
+      /** Assignee */
+      assignee: string | null;
+      /** Assigned Name */
+      assigned_name: string | null;
     };
     /** TokenInfo */
     TokenInfo: {

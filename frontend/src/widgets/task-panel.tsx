@@ -1,3 +1,4 @@
+import { Properties, fields } from "../features/properties";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link2, Trash2 } from "lucide-react";
@@ -45,6 +46,7 @@ function Details({
             title: String(data.get("title")),
             description: String(data.get("body")),
             version: task.version,
+            fields: fields(data),
           },
         });
       else await api.DELETE("/api/v1/tasks/{tid}", { params });
@@ -76,6 +78,7 @@ function Details({
             defaultValue={task.description}
           />
         </label>
+        <Properties task={task} />
         <Problem error={update.error} />
         <div className="row flex-wrap">
           <Button className="primary" type="submit" disabled={update.isPending}>

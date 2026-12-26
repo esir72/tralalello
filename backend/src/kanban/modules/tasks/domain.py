@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
 from kanban.modules.identity.domain import Forbidden
@@ -21,6 +22,12 @@ class Task:
     description: str
     version: int
     placements: list[Placement]
+    priority: str
+    due: date | None
+    labels: list[str]
+    checklist: list[dict[str, str | bool]]
+    assignee: UUID | None
+    assigned_name: str | None
 
 
 class TaskAccessPolicy:

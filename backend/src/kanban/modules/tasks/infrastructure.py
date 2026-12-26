@@ -33,7 +33,11 @@ class SqlTasksStore:
             text("""WITH visible AS (
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
  SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
- v.id,v.board_id,v.column_id,v.version FROM tasks t
+ v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name
+ FROM tasks t
+ LEFT JOIN users u ON u.id=t.assignee AND (u.id=:uid OR EXISTS(
+ SELECT FROM visible vv JOIN board_members bm USING(board_id)
+ WHERE vv.task_id=t.id AND bm.user_id=u.id))
  LEFT JOIN visible v ON v.task_id=t.id
  LEFT JOIN visible here ON here.task_id=t.id AND here.board_id=:bid
  WHERE (CAST(:tid AS uuid) IS NULL OR t.id=:tid)
@@ -48,10 +52,25 @@ class SqlTasksStore:
         tasks: dict[UUID, Task] = {}
         for row in rows:
             task = tasks.setdefault(
-                row[0], Task(row[0], row[1], row[2], row[3], row[4], row[5], [])
+                row[0],
+                Task(
+                    row[0],
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    [],
+                    row[10],
+                    row[11],
+                    row[12],
+                    row[13],
+                    row[14],
+                    row[15],
+                ),
             )
             if row[6]:
-                task.placements.append(Placement(*row[6:]))
+                task.placements.append(Placement(row[6], row[7], row[8], row[9]))
         return list(tasks.values())[offset : None if limit is None else offset + limit]
 
     async def get(self, uid: UUID, tid: UUID) -> Task | None:
@@ -79,7 +98,31 @@ class SqlTasksStore:
         if not result:
             raise Conflict
 
-    async def edit(self, tid: UUID, title: str, description: str, version: int) -> None:
+    async def edit(
+        self,
+        tid: UUID,
+        title: str,
+        description: str,
+        version: int,
+        properties: str | None,
+        uid: UUID,
+    ) -> None:
+        if properties:
+            result = await self.db.scalar(
+                text("""WITH props AS (SELECT CAST(:attrs AS jsonb) val)
+ UPDATE tasks SET priority=val->>'priority',due=(val->>'due')::date,
+ labels=ARRAY(SELECT jsonb_array_elements_text(val->'labels')),checklist=val->'checklist',
+ assignee=CASE WHEN val->>'assignee'='keep' THEN assignee
+ ELSE nullif(val->>'assignee','')::uuid END
+ FROM props WHERE tasks.id=:tid AND CASE
+ WHEN val->>'assignee' IN ('keep','') THEN true ELSE EXISTS(
+ SELECT FROM placements p JOIN board_members a USING(board_id)
+ JOIN board_members b USING(board_id) WHERE p.task_id=:tid AND a.user_id=:uid
+ AND b.user_id::text=val->>'assignee') END RETURNING tasks.id"""),
+                dict(attrs=properties, uid=uid, tid=tid),
+            )
+            if not result:
+                raise Forbidden
         if not await self.db.scalar(
             text("""UPDATE tasks SET title=:title,description=:body,
  version=version+1 WHERE id=:tid AND version=:v RETURNING id"""),

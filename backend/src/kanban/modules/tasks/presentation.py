@@ -1,4 +1,5 @@
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
@@ -28,7 +29,26 @@ class NewTask(Title):
     cid: UUID
 
 
+class CheckItem(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    done: bool
+
+
+class Properties(BaseModel):
+    priority: Literal["normal", "high", "low"]
+    due: date | None
+    labels: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=8)
+    checklist: list[CheckItem] = Field(max_length=60)
+    assignee: UUID | Literal["keep", ""]
+
+
 class EditData(Title):
+    fields: Properties | None = None
+
+    @property
+    def properties(self) -> str | None:
+        return self.fields.model_dump_json() if self.fields else None
+
     description: str = Field(max_length=10000)
     version: int
 
@@ -62,7 +82,7 @@ async def create_task(action: FromDishka[CreateTask], bid: UUID, data: NewTask) 
 
 @router.patch("/tasks/{tid}")
 async def edit_task(action: FromDishka[EditTask], tid: UUID, data: EditData) -> None:
-    await action.execute(tid, data.title, data.description, data.version)
+    await action.execute(tid, data.title, data.description, data.version, data.properties)
 
 
 @router.delete("/tasks/{tid}")
