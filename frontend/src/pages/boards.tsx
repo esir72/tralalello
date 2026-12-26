@@ -9,18 +9,11 @@ import {
   Routes,
   Route,
 } from "react-router-dom";
-import {
-  Layers,
-  Leaf,
-  Rocket,
-  Box,
-  Star,
-  Plus,
-  LockKeyhole,
-} from "lucide-react";
+import { Layers, Leaf, Rocket, Box, Star, Plus } from "lucide-react";
 import { Layout } from "../app/layout";
 import { Button, Dialog, Field, Menu, Problem } from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
+import { Members } from "../features/members";
 // imports
 const icons = {
   layers: Layers,
@@ -251,7 +244,7 @@ function Workspace({
     <section className="boardspace" key={board.id}>
       <header className="row flex-wrap">
         <h1 className="grow">{board.title}</h1>
-        <LockKeyhole />
+        <Members board={board} user={user} />
         {board.owner && (
           <Menu
             title="Настройки доски"
