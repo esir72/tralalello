@@ -28,6 +28,7 @@ class SqlTasksStore:
         query: str = "",
         offset: int = 0,
         limit: int | None = None,
+        mine: bool = False,
     ) -> list[Task]:
         rows = await self.db.execute(
             text("""WITH visible AS (
@@ -44,10 +45,11 @@ class SqlTasksStore:
  AND (CAST(:bid AS uuid) IS NULL OR here.id IS NOT NULL)
  AND (v.id IS NOT NULL OR (t.creator_id=:uid
  AND NOT EXISTS(SELECT FROM placements p WHERE p.task_id=t.id)))
+ AND (NOT :mine OR t.assignee=:uid)
  AND (NOT :inbox OR v.id IS NULL)
  AND strpos(lower(t.title||' '||t.description),lower(:query))>0
  ORDER BY here.position,t.created DESC,t.id"""),
-            dict(uid=uid, bid=bid, tid=tid, inbox=inbox, query=query),
+            dict(uid=uid, bid=bid, tid=tid, inbox=inbox, query=query, mine=mine),
         )
         tasks: dict[UUID, Task] = {}
         for row in rows:

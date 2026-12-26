@@ -15,6 +15,7 @@ from kanban.modules.tasks.application import (
     EditTask,
     GetTask,
     MoveTask,
+    MyTasks,
     SearchTasks,
 )
 from kanban.modules.tasks.domain import Task
@@ -113,3 +114,10 @@ async def search_tasks(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[Task]:
     return await action.execute(q, offset, limit)
+
+
+@router.get("/my-tasks")
+async def my_tasks(
+    action: FromDishka[MyTasks],
+) -> list[Task]:
+    return await action.execute()

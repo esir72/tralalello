@@ -1,3 +1,5 @@
+import { Mine } from "./mine";
+import { SquareCheck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -51,6 +53,15 @@ export function Boards({ user }: { user: Model["User"] }) {
   const nav = (
     <>
       <InboxLink />
+      <NavLink
+        to="/mine"
+        className={({ isActive }) =>
+          "navitem row " + (isActive ? "active" : "")
+        }
+      >
+        <SquareCheck />
+        Мои задачи
+      </NavLink>
       <div className="row mt-4 pl-2">
         <small className="grow">Мои доски</small>
         <Button aria-label="Новая доска" onClick={create}>
@@ -123,6 +134,7 @@ export function Boards({ user }: { user: Model["User"] }) {
             path="/boards/:id"
             element={<Workspace boards={boards} edit={set} user={user} />}
           />
+          <Route path="/mine" element={<Mine boards={boards} />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="*" element={home} />
         </Routes>

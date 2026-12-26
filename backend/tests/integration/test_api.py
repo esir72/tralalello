@@ -132,3 +132,9 @@ async def test_workspace() -> None:
         assert (await a.post(task + "/comments", json={"message": "Ready"})).status_code == 200
         assert (await b.get(task + "/comments")).json()[0]["message"] == "Ready"
         assert (await b.get("tasks/" + personal + "/comments")).status_code == 403
+        assert len((await b.get("my-tasks")).json()) == 1
+        assert (await a.get("my-tasks")).json() == []
+        assert (
+            await a.patch(task, json=dict(change, version=4, fields=dict(props, assignee="")))
+        ).is_success
+        assert (await b.get("my-tasks")).json() == []
