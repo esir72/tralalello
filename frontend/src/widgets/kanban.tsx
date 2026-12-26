@@ -1,3 +1,4 @@
+import { Labels, Meta } from "../features/properties";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
@@ -121,14 +122,16 @@ export function Kanban({ bid }: { bid: string }) {
                 {tasks(c.id).map((t) => (
                   <DraggableCard key={t.id} id={t.id}>
                     <Link className="card" to={"?task=" + t.id}>
+                      <Labels task={t} />
                       <strong>{t.title}</strong>
                       {t.description && (
                         <p className="line-clamp-2 text-muted">
                           {t.description}
                         </p>
                       )}
-                      <div className="row">
+                      <div className="row flex-wrap">
                         <small>#{t.number}</small>
+                        <Meta task={t} />
                         {t.description && <AlignLeft />}
                         {t.placements.length > 1 && (
                           <span className="row ml-auto">

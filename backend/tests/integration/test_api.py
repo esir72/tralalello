@@ -118,3 +118,14 @@ async def test_workspace() -> None:
             assert (await agent.post("inbox", json={"title": "via PAT"})).status_code == 201
             assert (await b.delete("tokens/" + token_id)).status_code == 200
             assert (await agent.get("boards")).status_code == 401
+        props = dict(
+            priority="high",
+            labels=["API"],
+            due="2027-01-05",
+            assignee=bob,
+            checklist=[dict(text="Review", done=False)],
+        )
+        assert (await a.patch(task, json=dict(change, version=3, fields=props))).status_code == 200
+        updated = (await b.get(task)).json()
+        assert updated["priority"] == "high" and updated["assigned_name"] == "Bob"
+        assert updated["checklist"] == props["checklist"]
