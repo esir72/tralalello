@@ -1,3 +1,4 @@
+import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { PanelLeft, Settings, LogOut, Menu, Layers } from "lucide-react";
@@ -13,6 +14,7 @@ export function Layout({
   children: ReactNode;
   nav?: ReactNode;
 }) {
+  useLive();
   const [small, collapse] = useState(false);
   const [mobile, show] = useState(false);
   const [profile, settings] = useState(false);

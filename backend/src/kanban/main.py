@@ -14,6 +14,7 @@ from kanban.modules.boards.presentation import router as boards_router
 from kanban.modules.identity.presentation import router as auth_router
 from kanban.modules.inbox.presentation import router as inbox_router
 from kanban.modules.tasks.presentation import router as tasks_router
+from kanban.realtime import mount
 from kanban.shared.errors import Unavailable
 
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     setup_dishka(container, app)
     configure_http(app)
+    mount(app, container)
     app.include_router(auth_router)
     app.include_router(inbox_router)
     app.include_router(tasks_router)

@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,8 +10,9 @@ class Base(DeclarativeBase):
 
 
 class SqlAlchemyUnitOfWork:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, publish: Callable[[], None] | None = None) -> None:
         self._session = session
+        self.publish = publish
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[None]:
@@ -22,3 +23,5 @@ class SqlAlchemyUnitOfWork:
         except BaseException:
             await self._session.rollback()
             raise
+        if self.publish:
+            self.publish()

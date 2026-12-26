@@ -14,11 +14,13 @@ from kanban.bootstrap.features import features
 from kanban.modules.boards.providers import provider as boards_provider
 from kanban.modules.inbox.providers import provider as inbox_provider
 from kanban.modules.tasks.providers import provider as tasks_provider
+from kanban.realtime import Updates
 from kanban.shared.database import SqlAlchemyUnitOfWork
 from kanban.shared.uow import UnitOfWork
 
 
 class DatabaseProvider(Provider):
+    updates = provide(Updates, scope=Scope.APP)
     settings = from_context(Settings, scope=Scope.APP)
 
     @provide(scope=Scope.APP)
@@ -46,8 +48,8 @@ class DatabaseProvider(Provider):
             yield session
 
     @provide(scope=Scope.REQUEST)
-    def uow(self, session: AsyncSession) -> UnitOfWork:
-        return SqlAlchemyUnitOfWork(session)
+    def uow(self, session: AsyncSession, updates: Updates) -> UnitOfWork:
+        return SqlAlchemyUnitOfWork(session, updates.publish)
 
 
 def build_container(settings: Settings) -> AsyncContainer:
