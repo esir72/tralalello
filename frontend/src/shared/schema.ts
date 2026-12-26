@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+  "/api/v1/tasks/{tid}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Comments */
+    get: operations["read_comments_api_v1_tasks__tid__comments_get"];
+    put?: never;
+    /** Send Comment */
+    post: operations["send_comment_api_v1_tasks__tid__comments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/register": {
     parameters: {
       query?: never;
@@ -433,6 +451,23 @@ export interface components {
       /** Cid */
       cid?: string | null;
     };
+    /** Comment */
+    Comment: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Message */
+      message: string;
+      /**
+       * Created
+       * Format: date-time
+       */
+      created: string;
+    };
     /** Credentials */
     Credentials: {
       /**
@@ -496,6 +531,11 @@ export interface components {
       version: number;
       /** Before */
       before?: string | null;
+    };
+    /** NewComment */
+    NewComment: {
+      /** Message */
+      message: string;
     };
     /** NewTask */
     NewTask: {
@@ -659,6 +699,72 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  read_comments_api_v1_tasks__tid__comments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Comment"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_comment_api_v1_tasks__tid__comments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewComment"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   register_api_v1_auth_register_post: {
     parameters: {
       query?: never;
