@@ -8,7 +8,11 @@ export function SearchButton() {
   const [open, show] = useState(false);
   useEffect(() => {
     function handle(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
+      if (
+        !e.defaultPrevented &&
+        (e.ctrlKey || e.metaKey) &&
+        e.code === "KeyK"
+      ) {
         e.preventDefault();
         show(true);
       }
