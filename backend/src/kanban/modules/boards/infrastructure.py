@@ -3,7 +3,13 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kanban.modules.boards.domain import Board, Column, InvitationError, Member
+from kanban.modules.boards.domain import (
+    Board,
+    Column,
+    ColumnOccupied,
+    InvitationError,
+    Member,
+)
 from kanban.modules.identity.domain import Conflict
 
 
@@ -105,6 +111,12 @@ class SqlBoardsStore:
         return value
 
     async def discard(self, bid: UUID, cid: UUID) -> None:
+        if await self.db.scalar(
+            text("""SELECT 1 FROM placements
+ WHERE column_id=:cid AND board_id=:bid LIMIT 1"""),
+            dict(bid=bid, cid=cid),
+        ):
+            raise ColumnOccupied
         await self.db.execute(
             text("DELETE FROM columns WHERE board_id=:bid AND id=:cid"), dict(bid=bid, cid=cid)
         )

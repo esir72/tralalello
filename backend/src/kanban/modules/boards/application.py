@@ -1,7 +1,12 @@
 from typing import Protocol
 from uuid import UUID
 
-from kanban.modules.boards.domain import Board, BoardAccessPolicy, Column, Member
+from kanban.modules.boards.domain import (
+    Board,
+    BoardAccessPolicy,
+    Column,
+    Member,
+)
 from kanban.modules.identity.domain import Conflict, Forbidden, User
 from kanban.shared.uow import UnitOfWork
 

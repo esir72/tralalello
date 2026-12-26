@@ -17,7 +17,11 @@ from kanban.modules.boards.application import (
     ReorderColumns,
     SaveColumn,
 )
-from kanban.modules.boards.domain import Board, Column, Member
+from kanban.modules.boards.domain import (
+    Board,
+    Column,
+    Member,
+)
 
 
 class BoardData(BaseModel):

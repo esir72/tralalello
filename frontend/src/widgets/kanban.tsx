@@ -3,6 +3,9 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
+import { Link, useSearchParams } from "react-router-dom";
+import { TaskPanel } from "./task-panel";
+import { AlignLeft } from "lucide-react";
 // imports
 type Column = Model["Column"];
 const palette = [
@@ -46,12 +49,32 @@ export function Kanban({ bid }: { bid: string }) {
     order(ids);
   }
   const column = editing === "new" ? null : editing;
+  const [search, setSearch] = useSearchParams();
+  const tid = search.get("task");
+  const [adding, add] = useState("");
+  const cards = useQuery({
+    queryKey: [...key, "tasks"],
+    queryFn: async () =>
+      (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
+  });
+  const all = cards.data ?? [];
+  const tasks = (cid: string) =>
+    all.filter((t) =>
+      t.placements.some((p) => p.board_id === bid && p.column_id === cid),
+    );
+  const create = useMutation({
+    mutationFn: async (body: { title: string; cid: string }) => {
+      await api.POST("/api/v1/boards/{bid}/tasks", { params, body });
+      await refresh();
+      add("");
+    },
+  });
   // hooks
   if (isLoading) return <p>Загрузка…</p>;
   return (
     <>
       <Problem error={error ?? change.error} />
-      {/* top */}
+      <Problem error={cards.error} />
       <div className="lanes">
         {cols.map((c, i) => (
           <section key={c.id} className="lane">
@@ -62,7 +85,13 @@ export function Kanban({ bid }: { bid: string }) {
                 <span className="statusdot" style={{ borderColor: c.color }} />
               )}
               <h2 className="grow">{c.title}</h2>
-              {/* count */}
+              <small>{tasks(c.id).length}</small>
+              <Button
+                aria-label={"Добавить в " + c.title}
+                onClick={() => add(c.id)}
+              >
+                <Plus />
+              </Button>
               <Menu
                 title={"Колонка " + c.title}
                 items={{
@@ -82,7 +111,61 @@ export function Kanban({ bid }: { bid: string }) {
                 }}
               />
             </div>
-            {/* tasks */}
+            <div className="cards">
+              {tasks(c.id).map((t) => (
+                <Link className="card" key={t.id} to={"?task=" + t.id}>
+                  <strong>{t.title}</strong>
+                  {t.description && (
+                    <p className="line-clamp-2 text-muted">{t.description}</p>
+                  )}
+                  <div className="row">
+                    <small>#{t.number}</small>
+                    {t.description && <AlignLeft />}
+                    {/* placements */}
+                  </div>
+                </Link>
+              ))}
+              {adding === c.id ? (
+                <form
+                  className="quick"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    create.mutate({
+                      title: String(new FormData(e.currentTarget).get("title")),
+                      cid: c.id,
+                    });
+                  }}
+                >
+                  <input
+                    autoFocus
+                    aria-label="Название задачи"
+                    name="title"
+                    placeholder="Что нужно сделать?"
+                    required
+                    maxLength={250}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") add("");
+                    }}
+                  />
+                  <Problem error={create.error} />
+                  <div className="row">
+                    <Button
+                      className="primary"
+                      type="submit"
+                      disabled={create.isPending}
+                    >
+                      Добавить
+                    </Button>
+                    <Button onClick={() => add("")}>Отмена</Button>
+                  </div>
+                </form>
+              ) : (
+                <Button className="newtask" onClick={() => add(c.id)}>
+                  <Plus />
+                  Добавить задачу
+                </Button>
+              )}
+            </div>
           </section>
         ))}
         <Button className="addlane" onClick={() => edit("new")}>
@@ -90,7 +173,7 @@ export function Kanban({ bid }: { bid: string }) {
           Добавить колонку
         </Button>
       </div>
-      {/* details */}
+      {tid && <TaskPanel tid={tid} close={() => setSearch({})} />}
       {editing && (
         <Dialog
           title={column ? "Изменить колонку" : "Новая колонка"}

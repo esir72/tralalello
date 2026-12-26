@@ -1,0 +1,80 @@
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from kanban.modules.identity.domain import Conflict, Forbidden
+from kanban.modules.tasks.domain import Placement, Task
+
+
+class SqlTasksStore:
+    def __init__(self, session: AsyncSession):
+        self.db = session
+
+    async def board(self, bid: UUID, uid: UUID) -> None:
+        if not await self.db.scalar(
+            text("""SELECT 1 FROM boards b JOIN board_members m
+ ON b.id=m.board_id WHERE b.id=:bid AND m.user_id=:uid FOR UPDATE OF b,m"""),
+            dict(bid=bid, uid=uid),
+        ):
+            raise Forbidden
+
+    async def read(self, uid: UUID, bid: UUID | None = None, tid: UUID | None = None) -> list[Task]:
+        rows = await self.db.execute(
+            text("""WITH visible AS (
+ SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
+ SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
+ v.id,v.board_id,v.column_id,v.version FROM tasks t
+ LEFT JOIN visible v ON v.task_id=t.id
+ LEFT JOIN visible here ON here.task_id=t.id AND here.board_id=:bid
+ WHERE (CAST(:tid AS uuid) IS NULL OR t.id=:tid)
+ AND (CAST(:bid AS uuid) IS NULL OR here.id IS NOT NULL)
+ AND (v.id IS NOT NULL OR (t.creator_id=:uid
+ AND NOT EXISTS(SELECT FROM placements p WHERE p.task_id=t.id)))
+ ORDER BY here.position,t.created DESC,t.id"""),
+            dict(uid=uid, bid=bid, tid=tid),
+        )
+        tasks: dict[UUID, Task] = {}
+        for row in rows:
+            task = tasks.setdefault(
+                row[0], Task(row[0], row[1], row[2], row[3], row[4], row[5], [])
+            )
+            if row[6]:
+                task.placements.append(Placement(*row[6:]))
+        return list(tasks.values())
+
+    async def get(self, uid: UUID, tid: UUID) -> Task | None:
+        await self.db.execute(text("SELECT id FROM tasks WHERE id=:tid FOR UPDATE"), dict(tid=tid))
+        return next(iter(await self.read(uid, tid=tid)), None)
+
+    async def create(self, uid: UUID, title: str) -> UUID:
+        value: UUID = (
+            await self.db.execute(
+                text("""INSERT INTO tasks(creator_id,title)
+ VALUES(:uid,:title) RETURNING id"""),
+                dict(uid=uid, title=title),
+            )
+        ).scalar_one()
+        return value
+
+    async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None:
+        result = await self.db.scalar(
+            text("""INSERT INTO placements(task_id,board_id,column_id,position)
+ SELECT :tid,:bid,:cid,coalesce((SELECT max(position) FROM placements
+ WHERE column_id=:cid),0)+1024 FROM columns WHERE board_id=:bid AND id=:cid
+ ON CONFLICT DO NOTHING RETURNING id"""),
+            dict(bid=bid, cid=cid, tid=tid),
+        )
+        if not result:
+            raise Conflict
+
+    async def edit(self, tid: UUID, title: str, description: str, version: int) -> None:
+        if not await self.db.scalar(
+            text("""UPDATE tasks SET title=:title,description=:body,
+ version=version+1 WHERE id=:tid AND version=:v RETURNING id"""),
+            dict(tid=tid, title=title, body=description, v=version),
+        ):
+            raise Conflict
+
+    async def remove(self, tid: UUID) -> None:
+        await self.db.execute(text("DELETE FROM tasks WHERE id=:tid"), dict(tid=tid))
