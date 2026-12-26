@@ -38,3 +38,7 @@ class Column:
     color: str
     completed: bool
     position: int
+
+
+class ColumnOccupied(Conflict):
+    message = "Сначала перенесите задачи в другую колонку."

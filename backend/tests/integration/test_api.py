@@ -66,3 +66,13 @@ async def test_workspace() -> None:
         assert (await b.put(url + "/order", json=[c2, c1])).status_code == 200
         assert (await a.get(cols)).json()[0]["id"] == c2
         assert (await b.put(cols, json=dict(todo, cid=c3))).status_code == 409
+        cards = url + "/tasks"
+        tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
+        task = f"tasks/{tid}"
+        assert (await a.delete(cols + "/" + c1)).status_code == 409
+        assert (await b.get(task)).json()["title"] == "API"
+        change = dict(title="New API", description="Test", version=1)
+        assert (await b.patch(task, json=change)).status_code == 200
+        assert (await a.patch(task, json=change)).status_code == 409
+        assert (await b.delete(task)).status_code == 403
+        assert (await a.get(cards)).json()[0]["version"] == 2

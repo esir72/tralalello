@@ -73,6 +73,43 @@ export interface paths {
     patch: operations["rename_api_v1_auth_me_patch"];
     trace?: never;
   };
+  "/api/v1/boards/{bid}/tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Board Tasks */
+    get: operations["board_tasks_api_v1_boards__bid__tasks_get"];
+    put?: never;
+    /** Create Task */
+    post: operations["create_task_api_v1_boards__bid__tasks_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tasks/{tid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Task */
+    get: operations["get_task_api_v1_tasks__tid__get"];
+    put?: never;
+    post?: never;
+    /** Delete Task */
+    delete: operations["delete_task_api_v1_tasks__tid__delete"];
+    options?: never;
+    head?: never;
+    /** Edit Task */
+    patch: operations["edit_task_api_v1_tasks__tid__patch"];
+    trace?: never;
+  };
   "/api/v1/boards": {
     parameters: {
       query?: never;
@@ -305,6 +342,15 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** EditData */
+    EditData: {
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** Version */
+      version: number;
+    };
     /** ErrorResponse */
     ErrorResponse: {
       /** Code */
@@ -337,6 +383,36 @@ export interface components {
       /** Owner */
       owner: boolean;
     };
+    /** NewTask */
+    NewTask: {
+      /** Title */
+      title: string;
+      /**
+       * Cid
+       * Format: uuid
+       */
+      cid: string;
+    };
+    /** Placement */
+    Placement: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Board Id
+       * Format: uuid
+       */
+      board_id: string;
+      /**
+       * Column Id
+       * Format: uuid
+       */
+      column_id: string;
+      /** Version */
+      version: number;
+    };
     /** Profile */
     Profile: {
       /** Name */
@@ -353,6 +429,29 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** Task */
+    Task: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: number;
+      /**
+       * Creator Id
+       * Format: uuid
+       */
+      creator_id: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** Version */
+      version: number;
+      /** Placements */
+      placements: components["schemas"]["Placement"][];
     };
     /** User */
     User: {
@@ -504,6 +603,169 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["Profile"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  board_tasks_api_v1_boards__bid__tasks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Task"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_task_api_v1_boards__bid__tasks_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewTask"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_task_api_v1_tasks__tid__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Task"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_task_api_v1_tasks__tid__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edit_task_api_v1_tasks__tid__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EditData"];
       };
     };
     responses: {

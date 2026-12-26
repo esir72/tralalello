@@ -405,3 +405,54 @@ input[type="radio"]:focus-visible {
   outline: 3px solid #18553f;
   outline-offset: 4px;
 }
+.cards {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow: auto;
+  min-height: 0;
+}
+.cards > * {
+  flex: none;
+}
+.card {
+  display: grid;
+  gap: 10px;
+  background: white;
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: 0 1px 3px #142b2012;
+  border: 1px solid #e1e7e1;
+  transition: border-color 0.15s;
+}
+.card strong {
+  font-weight: 550;
+  font-size: 15px;
+  line-height: 1.38;
+}
+.card .row {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.card .lucide {
+  width: 15px;
+  height: 15px;
+}
+.card:hover {
+  border-color: #89aa97;
+}
+.btn.newtask {
+  justify-content: flex-start;
+  color: var(--color-muted);
+}
+.quick {
+  padding: 5px;
+  gap: 10px;
+}
+.quick input {
+  min-width: 0;
+}
+.lanehead .btn + .btn {
+  margin-left: -10px;
+}
