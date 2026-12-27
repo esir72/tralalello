@@ -586,30 +586,62 @@ input[type="radio"]:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
+.drag-card .card {
+  position: relative;
+  gap: 6px;
+}
+.card-content {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.card-content::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  pointer-events: none;
+}
+.label-toggle {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  min-width: 0;
+  margin: -2px 0;
+  padding: 2px 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.label-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.label-toggle:hover span,
+.label-toggle:focus-visible span {
+  filter: brightness(0.91);
+}
+.label-strip {
+  display: block;
+  width: 40px;
+  height: 8px;
+  border-radius: 4px;
+}
 .label {
-  padding: 3px 8px;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.35;
-  border-radius: 6px;
-  color: #07517c;
-  background: #d4f3ff;
-}
-.tone1 {
-  background: #ffead4;
-  color: #88431f;
-}
-.tone2 {
-  background: #dfeafa;
-  color: #295383;
-}
-.tone3 {
-  background: #f8e1e4;
-  color: #8a3743;
-}
-.tone4 {
-  background: #eae5fb;
-  color: #5d4399;
+  display: block;
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  border-radius: 4px;
+  color: #0b2238;
 }
 .card .avatar {
   width: 24px;

@@ -129,16 +129,70 @@ export function fields(form: FormData): Model["Properties"] {
     checklist: JSON.parse(String(form.get("items"))),
   };
 }
-export function Labels({ task }: { task: Model["Task"] }) {
-  return task.labels.length ? (
-    <div className="row flex-wrap">
-      {task.labels.map((label, i) => (
-        <span className={"label tone" + (label.charCodeAt(0) % 5)} key={i}>
-          {label}
-        </span>
-      ))}
+const labelColors = [
+  "#579dff",
+  "#f5b84b",
+  "#45c6df",
+  "#e996ba",
+  "#55c594",
+  "#ff9958",
+  "#a58aec",
+  "#f27779",
+  "#84c85a",
+  "#8aacc9",
+  "#e47fc6",
+];
+
+function labelColor(name: string) {
+  let hash = 0;
+  for (const char of name.toLowerCase())
+    hash = (hash * 29 + char.charCodeAt(0)) >>> 0;
+  return labelColors[hash % labelColors.length]!;
+}
+
+export function Labels({
+  task,
+  compact,
+  toggle,
+}: {
+  task: Model["Task"];
+  compact?: boolean;
+  toggle?: () => void;
+}) {
+  if (!task.labels.length) return null;
+  return (
+    <div className={toggle ? "card-labels" : "row flex-wrap"}>
+      {task.labels.map((label, i) => {
+        const color = labelColor(label);
+        return toggle ? (
+          <button
+            type="button"
+            className="label-toggle"
+            key={i}
+            title={label}
+            aria-label={
+              label +
+              " — " +
+              (compact ? "показать названия меток" : "скрыть названия меток")
+            }
+            aria-pressed={!compact}
+            onClick={toggle}
+          >
+            <span
+              className={compact ? "label-strip" : "label"}
+              style={{ backgroundColor: color }}
+            >
+              {compact ? null : label}
+            </span>
+          </button>
+        ) : (
+          <span className="label" style={{ backgroundColor: color }} key={i}>
+            {label}
+          </span>
+        );
+      })}
     </div>
-  ) : null;
+  );
 }
 export function Meta({ task: t }: { task: Model["Task"] }) {
   return (
