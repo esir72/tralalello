@@ -219,25 +219,22 @@ export function LabelPicker({
           {isPending ? (
             <small>Загрузка…</small>
           ) : matches.length > 0 ? (
-            <div className="grid max-h-44 overflow-y-auto gap-1">
+            <div className="label-options flex min-w-0 flex-wrap items-start gap-2 overflow-y-auto max-h-44 p-1">
               {matches.map((item) => {
                 const active = selected.some((s) => s.name === item.name);
                 return (
-                  <Button
+                  <button
+                    type="button"
                     key={item.name}
-                    className="label-option"
+                    className="label label-option items-center gap-1 text-left"
+                    style={paint(item.color)}
                     aria-pressed={active}
                     disabled={full && !active}
                     onClick={() => toggle(item)}
                   >
-                    <span
-                      className="label grow text-left"
-                      style={paint(item.color)}
-                    >
-                      {item.name}
-                    </span>
-                    {active && <Check />}
-                  </Button>
+                    <span className="min-w-0">{item.name}</span>
+                    {active ? <Check /> : <Plus />}
+                  </button>
                 );
               })}
             </div>
