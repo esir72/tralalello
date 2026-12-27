@@ -1,5 +1,5 @@
 import { Mine } from "./mine";
-import { SquareCheck } from "lucide-react";
+import { SquareCheck, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -50,6 +50,8 @@ export function Boards({ user }: { user: Model["User"] }) {
   const [dialog, set] = useState<"new" | Board | null>(null);
   const navigate = useNavigate();
   const create = () => set("new");
+  const [deleting, confirmDelete] = useState<Board | null>(null);
+
   const nav = (
     <>
       <InboxLink />
@@ -106,11 +108,23 @@ export function Boards({ user }: { user: Model["User"] }) {
       ) : (
         <div className="gallery">
           {boards.map((b) => (
-            <Link className="tile" key={b.id} to={"/boards/" + b.id}>
-              <Mark board={b} />
-              <h2>{b.title}</h2>
-              <small>{b.owner ? "Владелец" : "Участник"}</small>
-            </Link>
+            <div key={b.id} className="relative">
+              <Link className="tile h-full" to={"/boards/" + b.id}>
+                <Mark board={b} />
+                <h2>{b.title}</h2>
+                <small>{b.owner ? "Владелец" : "Участник"}</small>
+              </Link>
+              {b.owner && (
+                <Button
+                  className="delete-board"
+                  aria-label={"Удалить доску " + b.title}
+                  title="Удалить доску"
+                  onClick={() => confirmDelete(b)}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -132,12 +146,26 @@ export function Boards({ user }: { user: Model["User"] }) {
           />
           <Route
             path="/boards/:id"
-            element={<Workspace boards={boards} edit={set} user={user} />}
+            element={
+              <Workspace
+                boards={boards}
+                edit={set}
+                user={user}
+                remove={confirmDelete}
+              />
+            }
           />
           <Route path="/mine" element={<Mine boards={boards} />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="*" element={home} />
         </Routes>
+      )}
+      {deleting && (
+        <DeleteBoardDialog
+          board={deleting}
+          user={user}
+          close={() => confirmDelete(null)}
+        />
       )}
       {dialog && (
         <BoardEditor
@@ -224,29 +252,80 @@ function BoardEditor({
     </Dialog>
   );
 }
+function DeleteBoardDialog({
+  board,
+  user,
+  close,
+}: {
+  board: Board;
+  user: Model["User"];
+  close: () => void;
+}) {
+  const navigate = useNavigate();
+  const bid = board.id;
+  const remove = useMutation({
+    mutationFn: async () => {
+      await api.DELETE("/api/v1/boards/{bid}", { params: { path: { bid } } });
+    },
+    onSuccess: async () => {
+      const key = "board:" + user.id;
+      if (localStorage.getItem(key) === bid) localStorage.removeItem(key);
+      close();
+      navigate("/boards", { replace: true });
+      cache.removeQueries({ queryKey: ["board", bid] });
+      await cache.invalidateQueries();
+    },
+  });
+  return (
+    <Dialog
+      title="Удалить доску?"
+      close={() => {
+        if (!remove.isPending) close();
+      }}
+    >
+      <p>
+        Доска <strong>«{board.title}»</strong>, её колонки и бэклог исчезнут у
+        всех участников. Восстановить доску будет нельзя.
+      </p>
+      <p>
+        Задачи останутся на других досках. Если задача была только здесь, она
+        вернётся во входящие своего создателя.
+      </p>
+      <Problem error={remove.error} />
+      <div className="row justify-end flex-wrap">
+        <Button disabled={remove.isPending} onClick={close}>
+          Отмена
+        </Button>
+        <Button
+          className="confirm-delete"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+        >
+          <Trash2 />
+          {remove.isPending ? "Удаление…" : "Удалить доску"}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 function Workspace({
   boards,
+  remove,
   edit,
   user,
 }: {
   boards: Board[];
+  remove: (board: Board) => void;
   edit: (b: Board) => void;
   user: Model["User"];
 }) {
   const { id } = useParams();
   const board = boards.find((b) => b.id === id);
-  const navigate = useNavigate();
+
   useEffect(() => {
     if (board) localStorage.setItem("board:" + user.id, board.id);
   }, [board, user.id]);
-  const remove = useMutation({
-    mutationFn: async (bid: string) => {
-      await api.DELETE("/api/v1/boards/{bid}", { params: { path: { bid } } });
-      cache.removeQueries({ queryKey: ["board", bid] });
-      await cache.invalidateQueries({ queryKey: ["boards"] });
-      navigate("/boards");
-    },
-  });
   if (!board)
     return (
       <p>
@@ -263,15 +342,12 @@ function Workspace({
             title="Настройки доски"
             items={{
               "Изменить доску": () => edit(board),
-              "Удалить доску": () => {
-                if (confirm("Удалить доску со всеми размещениями?"))
-                  remove.mutate(board.id);
-              },
+              "Удалить доску": () => remove(board),
             }}
           />
         )}
       </header>
-      <Problem error={remove.error} />
+
       <Kanban bid={board.id} />
     </section>
   );
