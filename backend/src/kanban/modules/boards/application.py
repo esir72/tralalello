@@ -45,10 +45,21 @@ class ListBoards(Action):
         return await self.store.boards(self.uid)
 
 
+DEFAULT_COLUMNS = (
+    ("К выполнению", "#5883a5", False),
+    ("В работе", "#3677c1", False),
+    ("Проверка", "#935ec0", False),
+    ("Готово", "#298365", True),
+)
+
+
 class CreateBoard(Action):
     async def execute(self, title: str, color: str, icon: str) -> UUID:
         async with self.uow.transaction():
-            return await self.store.create(self.uid, title, color, icon)
+            bid = await self.store.create(self.uid, title, color, icon)
+            for name, shade, completed in DEFAULT_COLUMNS:
+                await self.store.column(bid, None, name, shade, completed)
+            return bid
 
 
 class EditBoard(Action):

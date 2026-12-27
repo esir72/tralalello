@@ -58,6 +58,19 @@ async def test_workspace() -> None:
         assert (await b.get(members)).status_code == 403
         assert (await a.post(members, json=invite)).status_code == 200
         cols = url + "/columns"
+        defaults = (await b.get(cols)).json()
+        assert [(c["title"], c["completed"]) for c in defaults] == [
+            ("К выполнению", False),
+            ("В работе", False),
+            ("Проверка", False),
+            ("Готово", True),
+        ]
+        other_columns = (await a.get(f"boards/{second}/columns")).json()
+        assert len(other_columns) == 4
+        assert not {c["id"] for c in defaults} & {c["id"] for c in other_columns}
+        for column in defaults:
+            assert (await a.delete(cols + "/" + column["id"])).is_success
+        assert (await a.get(cols)).json() == []
         todo = dict(title="Todo", color="#008877")
         c1 = (await b.put(cols, json=todo)).json()
         c2 = (await a.put(cols, json=dict(todo, title="Done", completed=True))).json()
