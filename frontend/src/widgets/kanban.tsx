@@ -16,7 +16,7 @@ import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
 import { Link, useSearchParams } from "react-router-dom";
-import { TaskPanel } from "./task-panel";
+import { TaskPanel, NewTaskPanel } from "./task-panel";
 import { AlignLeft, Layers } from "lucide-react";
 import {
   Lane,
@@ -84,10 +84,11 @@ export function Kanban({ bid }: { bid: string }) {
   const capture = useMutation({
     mutationFn: async (title: string) => {
       const cid = backlog?.id ?? (await ensureBacklog(bid));
-      await api.POST("/api/v1/boards/{bid}/tasks", {
+      const { data } = await api.POST("/api/v1/boards/{bid}/tasks", {
         params,
-        body: { title, cid },
+        body: { title, cid, description: "" },
       });
+      if (data) filter("task", data);
     },
     onSuccess: () => setIdea(""),
     onSettled: refresh,
@@ -120,14 +121,7 @@ export function Kanban({ bid }: { bid: string }) {
     visible.filter((t) =>
       t.placements.some((p) => p.board_id === bid && p.column_id === cid),
     );
-  const create = useMutation({
-    mutationFn: async (body: { title: string; cid: string }) => {
-      await api.POST("/api/v1/boards/{bid}/tasks", { params, body });
-      await refresh();
-      add("");
-    },
-  });
-
+  const destination = cols.find((c) => c.id === adding);
   if (isLoading) return <p>Загрузка…</p>;
   return (
     <DragBoard bid={bid} cols={columns} all={all}>
@@ -367,48 +361,10 @@ export function Kanban({ bid }: { bid: string }) {
                     </Link>
                   </DraggableCard>
                 ))}
-                {adding === c.id ? (
-                  <form
-                    className="quick"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      create.mutate({
-                        title: String(
-                          new FormData(e.currentTarget).get("title"),
-                        ),
-                        cid: c.id,
-                      });
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      aria-label="Название задачи"
-                      name="title"
-                      placeholder="Что нужно сделать?"
-                      required
-                      maxLength={250}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") add("");
-                      }}
-                    />
-                    <Problem error={create.error} />
-                    <div className="row">
-                      <Button
-                        className="primary"
-                        type="submit"
-                        disabled={create.isPending}
-                      >
-                        Добавить
-                      </Button>
-                      <Button onClick={() => add("")}>Отмена</Button>
-                    </div>
-                  </form>
-                ) : (
-                  <Button className="newtask" onClick={() => add(c.id)}>
-                    <Plus />
-                    Добавить задачу
-                  </Button>
-                )}
+                <Button className="newtask" onClick={() => add(c.id)}>
+                  <Plus />
+                  Добавить задачу
+                </Button>
               </div>
             </Lane>
           ))}
@@ -417,6 +373,9 @@ export function Kanban({ bid }: { bid: string }) {
             Добавить колонку
           </Button>
         </div>
+      )}
+      {destination && (
+        <NewTaskPanel bid={bid} column={destination} close={() => add("")} />
       )}
       {tid && (
         <TaskPanel

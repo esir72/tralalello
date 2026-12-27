@@ -29,9 +29,15 @@ with sync_playwright() as pw:
         def view(name):
             page.locator(".toggle").get_by_text(name, exact=True).click()
 
+        page.locator(".newtask").first.click()
+        expect(page.locator(".sheet [name=due]")).to_be_visible()
+        page.get_by_text("Отмена", exact=True).click()
+        assert request.get(path + "/tasks").json() == []
         view("Бэклог")
         page.get_by_label("Новая идея или задача").fill(title)
         page.get_by_label("Новая идея или задача").press("Enter")
+        expect(page.locator(".sheet [name=title]")).to_have_value(title)
+        page.keyboard.press("Escape")
         row = page.locator(".listrow")
         expect(row).to_have_count(1)
         page.reload()

@@ -501,13 +501,6 @@ input[type="radio"]:focus-visible {
   justify-content: flex-start;
   color: var(--color-muted);
 }
-.quick {
-  padding: 5px;
-  gap: 10px;
-}
-.quick input {
-  min-width: 0;
-}
 .lanehead .btn + .btn {
   margin-left: -10px;
 }

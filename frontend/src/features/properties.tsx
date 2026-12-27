@@ -3,26 +3,29 @@ import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
 import { Button, Field } from "../shared/ui";
 import { CalendarDays, ListChecks, X } from "lucide-react";
-export function usePeople({ task }: { task: Model["Task"] }) {
+type Draft = { task?: Model["Task"]; bid?: string };
+export function usePeople({ task, bid }: Draft) {
   const boards = useQueries({
-    queries: task.placements.map(({ board_id: bid }) => ({
-      queryKey: ["board", bid, "members"],
-      queryFn: async () =>
-        (
-          await api.GET("/api/v1/boards/{bid}/members", {
-            params: { path: { bid } },
-          })
-        ).data ?? [],
-    })),
+    queries: (task?.placements ?? (bid ? [{ board_id: bid }] : [])).map(
+      ({ board_id: bid }) => ({
+        queryKey: ["board", bid, "members"],
+        queryFn: async () =>
+          (
+            await api.GET("/api/v1/boards/{bid}/members", {
+              params: { path: { bid } },
+            })
+          ).data ?? [],
+      }),
+    ),
   });
   return new Map(
     boards.flatMap((b) => b.data ?? []).map((p) => [p.id, p.name]),
   );
 }
-export function Properties({ task }: { task: Model["Task"] }) {
-  const people = usePeople({ task });
+export function Properties({ task, bid }: Draft) {
+  const people = usePeople({ task, bid });
   const [items, update] = useState(() =>
-    task.checklist.map((item) => ({
+    (task?.checklist ?? []).map((item) => ({
       text: String(item.text),
       done: !!item.done,
     })),
@@ -32,7 +35,7 @@ export function Properties({ task }: { task: Model["Task"] }) {
       <div className="fields">
         <label>
           Приоритет
-          <select name="priority" defaultValue={task.priority}>
+          <select name="priority" defaultValue={task?.priority ?? "normal"}>
             <option value="low">Низкий</option>
             <option value="normal">Обычный</option>
             <option value="high">Высокий</option>
@@ -42,16 +45,16 @@ export function Properties({ task }: { task: Model["Task"] }) {
           type="date"
           name="due"
           label="Срок"
-          defaultValue={task.due ?? ""}
+          defaultValue={task?.due ?? ""}
         />
       </div>
       <label>
         Исполнитель
         <select name="assignee" defaultValue="keep">
-          <option value="keep">{task.assigned_name ?? "Не назначен"}</option>
-          {task.assignee && <option value="">Снять назначение</option>}
+          <option value="keep">{task?.assigned_name ?? "Не назначен"}</option>
+          {task?.assignee && <option value="">Снять назначение</option>}
           {[...people]
-            .filter(([id]) => id !== task.assignee)
+            .filter(([id]) => id !== task?.assignee)
             .map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -62,7 +65,7 @@ export function Properties({ task }: { task: Model["Task"] }) {
       <Field
         name="labels"
         label="Метки через запятую"
-        defaultValue={task.labels.join(", ")}
+        defaultValue={task?.labels.join(", ")}
         placeholder="Дизайн, Интерфейс"
       />
       <div className="grid gap-2">

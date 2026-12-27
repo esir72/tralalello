@@ -140,23 +140,7 @@ function Details({
           ) : (
             <small>Сначала добавьте рабочую колонку на доске.</small>
           ))}
-        <Field
-          label="Название задачи"
-          required
-          name="title"
-          maxLength={250}
-          defaultValue={task.title}
-        />
-        <label>
-          Описание
-          <textarea
-            name="body"
-            placeholder="Добавьте подробности"
-            maxLength={10000}
-            defaultValue={task.description}
-          />
-        </label>
-        <Properties task={task} />
+        <TaskFields task={task} />
         <Problem error={update.error} />
         <div className="row flex-wrap">
           <Button className="primary" type="submit" disabled={update.isPending}>
@@ -188,5 +172,87 @@ function Details({
         </Button>
       )}
     </>
+  );
+}
+
+function TaskFields({ task, bid }: { task?: Model["Task"]; bid?: string }) {
+  return (
+    <>
+      {" "}
+      <Field
+        label="Название задачи"
+        placeholder="Что нужно сделать?"
+        required
+        name="title"
+        maxLength={250}
+        defaultValue={task?.title}
+      />
+      <label>
+        Описание
+        <textarea
+          name="body"
+          placeholder="Добавьте подробности"
+          maxLength={10000}
+          defaultValue={task?.description}
+        />
+      </label>
+      <Properties bid={bid} task={task} />
+    </>
+  );
+}
+
+export function NewTaskPanel({
+  bid,
+  column,
+  close,
+}: {
+  bid: string;
+  column: Model["Column"];
+  close: () => void;
+}) {
+  const create = useMutation({
+    mutationFn: async (form: FormData) => {
+      await api.POST("/api/v1/boards/{bid}/tasks", {
+        params: { path: { bid } },
+        body: {
+          cid: column.id,
+          title: String(form.get("title")),
+          description: String(form.get("body")),
+          fields: fields(form),
+        },
+      });
+    },
+    onSuccess: () => {
+      close();
+      return cache.invalidateQueries();
+    },
+  });
+  return (
+    <Dialog
+      side
+      title="Новая задача"
+      close={() => {
+        if (!create.isPending) close();
+      }}
+    >
+      <small>Колонка · {column.title}</small>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!create.isPending) create.mutate(new FormData(e.currentTarget));
+        }}
+      >
+        <TaskFields bid={bid} />
+        <Problem error={create.error} />
+        <div className="row">
+          <Button className="primary" type="submit" disabled={create.isPending}>
+            Создать задачу
+          </Button>
+          <Button disabled={create.isPending} onClick={close}>
+            Отмена
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
