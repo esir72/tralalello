@@ -1,4 +1,4 @@
-"""Слой MCP. The caller supplies credentials, tools never take a token argument."""
+"""Тралалелло MCP. The caller supplies credentials, tools never take a token argument."""
 
 import logging
 import os
@@ -16,7 +16,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 remote = "--http" in sys.argv
 base = os.environ.get("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 server = FastMCP(
-    "Слой",
+    "Тралалелло",
     instructions=(
         "Find board and column IDs first. Titles may repeat. "
         "Tasks share content across boards. A placement has its own version and column. "
