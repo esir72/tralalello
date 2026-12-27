@@ -33,7 +33,7 @@ export function Auth() {
       <section>
         <Brand />
         <form onSubmit={handleSubmit((v) => login.mutate(v))}>
-          <h1>{signup ? "Создать аккаунт" : "Вход в Слой"}</h1>
+          <h1>{signup ? "Создать аккаунт" : "Вход в аккаунт"}</h1>
           {signup && (
             <Field
               label="Имя"
@@ -82,13 +82,14 @@ export function Auth() {
       </section>
       <aside aria-hidden="true">
         <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
-          <rect width="600" height="800" fill="#dae8dc" />
-          <circle cx="386" cy="256" r="118" fill="#f3ae74" />
-          <path d="M0 235 Q220 220 430 600L600 800H0" fill="#90b6a2" />
-          <path d="M600 325Q360 294 0 685V800H600" fill="#407861" />
-          <path d="M0 504Q290 420 600 785V800H0" fill="#215640" />
-          <path d="M0 800Q394 624 600 590V800" fill="#153d32" />
+          <rect width="600" height="800" fill="#c9efff" />
+          <circle cx="300" cy="374" r="205" fill="#f3fcff" />
+          <path d="M0 465 Q140 414 300 500T600 465V800H0" fill="#7ad7ff" />
+          <path d="M0 545 Q170 625 355 540T600 515V800H0" fill="#1aa8ef" />
+          <path d="M0 580 Q100 545 335 638T600 602V800H0" fill="#0778d9" />
+          <path d="M0 710 Q120 780 330 696T600 690V800H0" fill="#0756af" />
         </svg>
+        <img src="/shark-640.png" alt="" />
       </aside>
     </main>
   );

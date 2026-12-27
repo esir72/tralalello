@@ -27,7 +27,7 @@ function link(n: Notice) {
 function Summary({ item: n }: { item: Notice }) {
   return (
     <span className="grid gap-1 min-w-0">
-      <span className="text-pine font-semibold text-xs">{labels[n.kind]}</span>
+      <span className="text-ocean font-semibold text-xs">{labels[n.kind]}</span>
       <span className="font-medium line-clamp-2">
         {n.number && <span className="text-muted">#{n.number} </span>}
         {n.title}
@@ -201,7 +201,7 @@ export function useNotifications(uid: string) {
               <div className="row px-4 pb-2 justify-between border-b border-line">
                 <small>Непрочитанных · {count}</small>
                 <Button
-                  className="text-pine text-xs"
+                  className="text-ocean text-xs"
                   disabled={!count || saving}
                   onClick={() => read(undefined)}
                 >
