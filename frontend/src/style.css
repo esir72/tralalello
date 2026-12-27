@@ -1081,3 +1081,17 @@ input[type="radio"]:focus-visible {
   background: var(--color-ocean);
   color: white;
 }
+
+.btn.file-picker {
+  border: 1px dashed var(--color-ocean);
+  color: var(--color-ocean);
+  padding: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn.file-picker[data-over="true"] {
+  background: var(--color-mist);
+}
+.file-picker > * {
+  pointer-events: none;
+}

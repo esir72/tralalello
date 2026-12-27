@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kanban.bootstrap.config import Settings
 from kanban.bootstrap.container import build_container
 from kanban.bootstrap.http import ErrorResponse, configure_http
+from kanban.modules.attachments.presentation import router as file_router
+from kanban.modules.attachments.providers import collect
 from kanban.modules.boards.presentation import router as boards_router
 from kanban.modules.comments.presentation import router as comments_router
 from kanban.modules.identity.presentation import router as auth_router
@@ -27,9 +30,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        cleanup = asyncio.create_task(collect(container))
         try:
             yield
         finally:
+            cleanup.cancel()
+            await asyncio.gather(cleanup, return_exceptions=True)
             await container.close()
 
     app = FastAPI(
@@ -46,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(integrations_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(inbox_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
+    app.include_router(file_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(tasks_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(boards_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
 

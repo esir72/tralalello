@@ -16,10 +16,13 @@ services:
       DB_NAME: kanban_test
       RUN_DB_TESTS: "1"
     depends_on:
+      storage:
+        condition: service_healthy
       migrations:
         condition: service_completed_successfully
     volumes:
       - app-secret:/run/secrets:ro
+      - storage-secret:/keys:ro
 volumes:
   pgdata:
     name: kanban_test_pgdata

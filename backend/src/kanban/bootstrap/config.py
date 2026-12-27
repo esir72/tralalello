@@ -7,10 +7,14 @@ from sqlalchemy import URL
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        secrets_dir="/run/secrets" if Path("/run/secrets").is_dir() else None,
+        secrets_dir=[p for p in ("/run/secrets", "/keys") if Path(p).is_dir()],
         hide_input_in_errors=True,
     )
 
+    s3_endpoint: str = "storage:9000"
+    s3_secure: bool = False
+    s3_access: SecretStr = SecretStr("")
+    s3_secret: SecretStr = SecretStr("")
     secure_cookie: bool = False
     db_host: str = "postgres"
     db_port: int = Field(default=5432, ge=1, le=65535)

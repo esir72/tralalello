@@ -1,3 +1,4 @@
+import { Attachments, PendingFiles, upload } from "../features/attachments";
 import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
 import { useState } from "react";
@@ -157,6 +158,7 @@ function Details({
           </Button>
         </div>
       </form>
+      <Attachments task={initial} />
       {!scheduling && <Locations task={initial} close={close} />}
       <Comments task={initial} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
@@ -210,17 +212,28 @@ export function NewTaskPanel({
   column: Model["Column"];
   close: () => void;
 }) {
+  const [files, change] = useState<File[]>([]);
+  const [created, remember] = useState<string>();
   const create = useMutation({
     mutationFn: async (form: FormData) => {
-      await api.POST("/api/v1/boards/{bid}/tasks", {
-        params: { path: { bid } },
-        body: {
-          cid: column.id,
-          title: String(form.get("title")),
-          description: String(form.get("body")),
-          fields: fields(form),
-        },
-      });
+      const tid =
+        created ??
+        (
+          await api.POST("/api/v1/boards/{bid}/tasks", {
+            params: { path: { bid } },
+            body: {
+              cid: column.id,
+              title: String(form.get("title")),
+              description: String(form.get("body")),
+              fields: fields(form),
+            },
+          })
+        ).data!;
+      remember(tid);
+      for (const file of files) {
+        await upload(tid, file);
+        change((current) => current.slice(1));
+      }
     },
     onSuccess: () => {
       close();
@@ -242,14 +255,25 @@ export function NewTaskPanel({
           if (!create.isPending) create.mutate(new FormData(e.currentTarget));
         }}
       >
-        <TaskFields bid={bid} />
+        {created ? (
+          <p>
+            Задача создана. {files.length > 0 && "Осталось прикрепить файлы."}
+          </p>
+        ) : (
+          <TaskFields bid={bid} />
+        )}
+        <PendingFiles files={files} change={change} busy={create.isPending} />
         <Problem error={create.error} />
         <div className="row">
           <Button className="primary" type="submit" disabled={create.isPending}>
-            Создать задачу
+            {created
+              ? files.length
+                ? "Продолжить загрузку"
+                : "Готово"
+              : "Создать задачу"}
           </Button>
           <Button disabled={create.isPending} onClick={close}>
-            Отмена
+            {created ? "Закрыть" : "Отмена"}
           </Button>
         </div>
       </form>
