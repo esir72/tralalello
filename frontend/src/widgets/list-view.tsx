@@ -1,3 +1,4 @@
+import { priorityProps } from "../features/priority";
 import { Link } from "react-router-dom";
 import { api, cache, type Model } from "../shared/api";
 import { useMutation } from "@tanstack/react-query";
@@ -38,7 +39,7 @@ export function ListView({
             {c.title} · {tasks(c.id).length}
           </summary>
           {tasks(c.id).map((t) => (
-            <div className="listrow" key={t.id}>
+            <div className="listrow" {...priorityProps(t.priority)} key={t.id}>
               <Link
                 to={
                   "?" +

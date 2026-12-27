@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
 import { Button, Field } from "../shared/ui";
-import { CalendarDays, ListChecks, X, ArrowUp, ArrowDown } from "lucide-react";
+import { CalendarDays, ListChecks, X } from "lucide-react";
 export function usePeople({ task }: { task: Model["Task"] }) {
   const boards = useQueries({
     queries: task.placements.map(({ board_id: bid }) => ({
@@ -21,6 +21,7 @@ export function usePeople({ task }: { task: Model["Task"] }) {
 }
 export function Properties({ task }: { task: Model["Task"] }) {
   const people = usePeople({ task });
+  const [priority, setPriority] = useState(task.priority);
   const [items, update] = useState(() =>
     task.checklist.map((item) => ({
       text: String(item.text),
@@ -32,7 +33,12 @@ export function Properties({ task }: { task: Model["Task"] }) {
       <div className="fields">
         <label>
           Приоритет
-          <select name="priority" defaultValue={task.priority}>
+          <select
+            name="priority"
+            data-priority={priority}
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+          >
             <option value="low">Низкий</option>
             <option value="normal">Обычный</option>
             <option value="high">Высокий</option>
@@ -140,11 +146,6 @@ export function Labels({ task }: { task: Model["Task"] }) {
 export function Meta({ task: t }: { task: Model["Task"] }) {
   return (
     <>
-      {t.priority === "high" ? (
-        <ArrowUp color="#ba382a" aria-label="Высокий" />
-      ) : t.priority === "low" ? (
-        <ArrowDown aria-label="Низкий" />
-      ) : null}
       {t.due && (
         <small className="row">
           <CalendarDays />

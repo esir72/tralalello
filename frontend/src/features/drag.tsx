@@ -93,7 +93,7 @@ export function DragBoard({
   all: Task[];
   children: ReactNode;
 }) {
-  const [label, show] = useState("");
+  const [preview, show] = useState<Task | Column>();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
@@ -133,7 +133,12 @@ export function DragBoard({
         rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2
       )
         index++;
-      const before = next.slice(index).find((t) => place(t).column_id === cid);
+      // Only a peer can anchor the drop: server positions may interleave priorities.
+      const before = next
+        .slice(index)
+        .find(
+          (t) => place(t).column_id === cid && t.priority === task.priority,
+        );
       next.splice(index, 0, {
         ...task,
         placements: task.placements.map((p) =>
@@ -170,20 +175,23 @@ export function DragBoard({
         return card ? [card] : hits;
       }}
       onDragStart={({ active }) =>
-        show([...all, ...cols].find((x) => x.id === active.id)?.title ?? "")
+        show([...all, ...cols].find((x) => x.id === active.id))
       }
-      onDragCancel={() => show("")}
+      onDragCancel={() => show(undefined)}
       onDragEnd={(event) => {
-        show("");
+        show(undefined);
         if (!move.isPending) move.mutate(event);
       }}
     >
       <Problem error={move.error} />
       {children}
       <DragOverlay dropAnimation={null}>
-        {label && (
-          <div className="card shadow-lg rotate-2">
-            <strong>{label}</strong>
+        {preview && (
+          <div
+            className="card shadow-lg rotate-2"
+            data-priority={"priority" in preview ? preview.priority : undefined}
+          >
+            <strong>{preview.title}</strong>
           </div>
         )}
       </DragOverlay>

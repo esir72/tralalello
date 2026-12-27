@@ -1,3 +1,4 @@
+import { byPriority, priorityProps } from "../features/priority";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, NavLink, useSearchParams } from "react-router-dom";
@@ -8,6 +9,7 @@ import { TaskPanel } from "../widgets/task-panel";
 function useInbox() {
   return useQuery({
     queryKey: ["inbox"],
+    select: byPriority,
     queryFn: async () => (await api.GET("/api/v1/inbox")).data ?? [],
   });
 }
@@ -80,7 +82,12 @@ export function Inbox() {
         </div>
       ) : (
         items.map((t) => (
-          <Link className="row inboxitem" key={t.id} to={"?task=" + t.id}>
+          <Link
+            className="row inboxitem"
+            {...priorityProps(t.priority)}
+            key={t.id}
+            to={"?task=" + t.id}
+          >
             <small>#{t.number}</small>
             <div className="grow">
               <strong>{t.title}</strong>
