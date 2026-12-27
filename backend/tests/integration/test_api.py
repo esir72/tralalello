@@ -118,6 +118,17 @@ async def test_workspace() -> None:
         planned = (await a.get(idea_url)).json()
         assert planned["placements"][0]["column_id"] == c1
         assert planned["priority"] == "high" and planned["due"] == "2027-01-03"
+        files_url = idea_url + "/attachments"
+        payload = {"file": ("план.txt", b"draft")}
+        assert (await b.post(files_url, files={"file": ("empty", b"")})).status_code == 400
+        uploaded = await b.post(files_url, files=payload)
+        assert uploaded.status_code == 201
+        fid = uploaded.json()["id"]
+        url_file = files_url + "/" + fid
+        assert (await a.get(files_url)).json()[0]["name"] == "план.txt"
+        assert (await a.get(url_file)).content == b"draft"
+        assert (await a.delete(url_file)).status_code == 204
+        assert (await b.get(url_file)).status_code == 403
         assert (await a.delete("tasks/" + idea)).is_success
         tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
         task = f"tasks/{tid}"
@@ -145,6 +156,13 @@ async def test_workspace() -> None:
         assert (await a.get(f"boards/{second}/tasks")).json()[0]["title"] == "Shared"
         personal = (await a.post("inbox", json={"title": "Read docs"})).json()
         assert (await a.get("inbox")).json()[0]["id"] == personal
+        private_files = f"tasks/{personal}/attachments"
+        private_upload = await a.post(private_files, files=payload)
+        private_url = private_files + "/" + private_upload.json()["id"]
+        assert (await b.get(private_files)).status_code == 403
+        assert (await b.post(private_files, files=payload)).status_code == 403
+        assert (await b.get(private_url)).status_code == 403
+        assert (await b.delete(private_url)).status_code == 403
         assert (await b.get("inbox")).json() == []
         assert (await b.get("tasks/" + personal)).status_code == 403
         dest = f"tasks/{personal}/placements/{bid}"

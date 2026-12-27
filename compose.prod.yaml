@@ -3,6 +3,8 @@ services:
     restart: unless-stopped
     environment:
       SECURE_COOKIE: "true"
+  storage:
+    restart: unless-stopped
   postgres:
     restart: unless-stopped
   mcp:

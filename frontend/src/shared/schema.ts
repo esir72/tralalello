@@ -195,6 +195,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/tasks/{tid}/attachments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Attachments */
+    get: operations["attachments_api_v1_tasks__tid__attachments_get"];
+    put?: never;
+    /**
+     * Upload
+     * @description Upload one nonempty file (up to 25 MiB).
+     */
+    post: operations["upload_api_v1_tasks__tid__attachments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tasks/{tid}/attachments/{fid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download */
+    get: operations["download_api_v1_tasks__tid__attachments__fid__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Attachment
+     * @description Only the uploader or task creator can delete an attachment.
+     */
+    delete: operations["delete_attachment_api_v1_tasks__tid__attachments__fid__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/tasks": {
     parameters: {
       query?: never;
@@ -492,6 +534,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Attachment */
+    Attachment: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Size */
+      size: number;
+      /**
+       * Uploader
+       * Format: uuid
+       */
+      uploader: string;
+    };
     /** Board */
     Board: {
       /**
@@ -516,6 +575,14 @@ export interface components {
       color: string;
       /** Icon */
       icon: string;
+    };
+    /** Body_upload_api_v1_tasks__tid__attachments_post */
+    Body_upload_api_v1_tasks__tid__attachments_post: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
     };
     /** Capture */
     Capture: {
@@ -1295,6 +1362,134 @@ export interface operations {
         content: {
           "application/json": string;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  attachments_api_v1_tasks__tid__attachments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Attachment"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_api_v1_tasks__tid__attachments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_api_v1_tasks__tid__attachments_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Attachment"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  download_api_v1_tasks__tid__attachments__fid__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_attachment_api_v1_tasks__tid__attachments__fid__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
