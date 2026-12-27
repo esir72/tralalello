@@ -16,6 +16,7 @@ from kanban.modules.tasks.application import (
     GetTask,
     MoveTask,
     MyTasks,
+    PlanTask,
     SearchTasks,
 )
 from kanban.modules.tasks.domain import Task
@@ -52,6 +53,14 @@ class EditData(Title):
 
     description: str = Field(max_length=10000)
     version: int
+
+
+class PlanData(Title):
+    description: str = Field(max_length=10000)
+    fields: Properties
+    version: int
+    placement_version: int
+    cid: UUID
 
 
 class Target(BaseModel):
@@ -104,6 +113,21 @@ async def detach_task(action: FromDishka[DetachTask], tid: UUID, bid: UUID) -> N
 @router.patch("/tasks/{tid}/placements/{bid}")
 async def move_task(action: FromDishka[MoveTask], tid: UUID, bid: UUID, data: MoveData) -> None:
     await action.execute(tid, bid, data.cid, data.version, data.before)
+
+
+@router.post("/tasks/{tid}/placements/{bid}/plan")
+async def plan_task(action: FromDishka[PlanTask], tid: UUID, bid: UUID, data: PlanData) -> None:
+    """Move from backlog and save shared task fields atomically."""
+    await action.execute(
+        tid,
+        bid,
+        data.cid,
+        data.placement_version,
+        data.title,
+        data.description,
+        data.version,
+        data.fields.model_dump_json(),
+    )
 
 
 @router.get("/tasks")

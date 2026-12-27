@@ -251,6 +251,26 @@ export interface paths {
     patch: operations["move_task_api_v1_tasks__tid__placements__bid__patch"];
     trace?: never;
   };
+  "/api/v1/tasks/{tid}/placements/{bid}/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Plan Task
+     * @description Move from backlog and save shared task fields atomically.
+     */
+    post: operations["plan_task_api_v1_tasks__tid__placements__bid__plan_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/tasks": {
     parameters: {
       query?: never;
@@ -707,6 +727,23 @@ export interface components {
       column_id: string;
       /** Version */
       version: number;
+    };
+    /** PlanData */
+    PlanData: {
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      fields: components["schemas"]["Properties"];
+      /** Version */
+      version: number;
+      /** Placement Version */
+      placement_version: number;
+      /**
+       * Cid
+       * Format: uuid
+       */
+      cid: string;
     };
     /** Profile */
     Profile: {
@@ -1508,6 +1545,42 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["MoveData"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  plan_task_api_v1_tasks__tid__placements__bid__plan_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanData"];
       };
     };
     responses: {

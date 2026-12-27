@@ -10,6 +10,7 @@ from kanban.modules.tasks.application import (
     GetTask,
     MoveTask,
     MyTasks,
+    PlanTask,
     SearchTasks,
     TasksStore,
 )
@@ -30,6 +31,7 @@ def provider() -> Provider:
         MoveTask,
         SearchTasks,
         MyTasks,
+        PlanTask,
     ):
         p.provide(cls)
     return p

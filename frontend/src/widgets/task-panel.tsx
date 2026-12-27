@@ -2,12 +2,22 @@ import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Link2, Trash2 } from "lucide-react";
+import { Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, Problem } from "../shared/ui";
 import { Locations } from "../features/locations";
-export function TaskPanel({ tid, close }: { tid: string; close: () => void }) {
-  const { data, error } = useQuery({
+type BoardContext = { bid: string; columns: Model["Column"][] };
+export function TaskPanel({
+  tid,
+  close,
+  board,
+}: {
+  tid: string;
+  close: () => void;
+  board?: BoardContext;
+}) {
+  const { data, error, isFetchedAfterMount } = useQuery({
+    refetchOnMount: "always",
     queryKey: ["task", tid],
     queryFn: async () =>
       (await api.GET("/api/v1/tasks/{tid}", { params: { path: { tid } } }))
@@ -20,8 +30,8 @@ export function TaskPanel({ tid, close }: { tid: string; close: () => void }) {
       close={close}
     >
       <Problem error={error} />
-      {data && !error ? (
-        <Details key={tid} initial={data} close={close} />
+      {data && isFetchedAfterMount && !error ? (
+        <Details key={tid} initial={data} board={board} close={close} />
       ) : (
         !error && "Загрузка…"
       )}
@@ -29,31 +39,50 @@ export function TaskPanel({ tid, close }: { tid: string; close: () => void }) {
   );
 }
 function Details({
+  board,
   initial,
   close,
 }: {
+  board?: BoardContext;
   initial: Model["Task"];
   close: () => void;
 }) {
   const [task] = useState(initial);
+  const [plan, setPlan] = useState(false);
+  const placement =
+    board &&
+    task.placements.find(
+      (p) =>
+        p.board_id === board.bid &&
+        board.columns.some((c) => c.id === p.column_id && c.backlog),
+    );
+  const destinations = board?.columns.filter((c) => !c.backlog) ?? [];
+  const scheduling = plan && !!placement;
   const [copied, copy] = useState(false);
   const params = { path: { tid: task.id } };
   const update = useMutation({
     mutationFn: async (data?: FormData) => {
-      if (data)
-        await api.PATCH("/api/v1/tasks/{tid}", {
-          params,
-          body: {
-            title: String(data.get("title")),
-            description: String(data.get("body")),
-            version: task.version,
-            fields: fields(data),
-          },
-        });
-      else await api.DELETE("/api/v1/tasks/{tid}", { params });
+      if (data) {
+        const body = {
+          title: String(data.get("title")),
+          description: String(data.get("body")),
+          version: task.version,
+          fields: fields(data),
+        };
+        if (scheduling && placement) {
+          await api.POST("/api/v1/tasks/{tid}/placements/{bid}/plan", {
+            params: { path: { tid: task.id, bid: placement.board_id } },
+            body: {
+              ...body,
+              cid: String(data.get("destination")),
+              placement_version: placement.version,
+            },
+          });
+        } else await api.PATCH("/api/v1/tasks/{tid}", { params, body });
+      } else await api.DELETE("/api/v1/tasks/{tid}", { params });
       close();
-      await cache.invalidateQueries();
     },
+    onSettled: () => cache.invalidateQueries(),
   });
   return (
     <>
@@ -68,6 +97,49 @@ function Details({
           update.mutate(new FormData(e.currentTarget));
         }}
       >
+        {placement &&
+          (destinations.length ? (
+            <div className="stack rounded-xl bg-mist p-3">
+              {scheduling ? (
+                <>
+                  <div className="row justify-between">
+                    <strong>Вернуть на доску</strong>
+                    <Button
+                      disabled={update.isPending}
+                      onClick={() => setPlan(false)}
+                    >
+                      Отмена
+                    </Button>
+                  </div>
+                  <label>
+                    Колонка назначения
+                    <select
+                      name="destination"
+                      required
+                      defaultValue={destinations.find((c) => !c.completed)?.id}
+                    >
+                      {destinations.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <small>
+                    Задача переместится после сохранения. Срок и приоритет общие
+                    для всех досок.
+                  </small>
+                </>
+              ) : (
+                <Button className="primary" onClick={() => setPlan(true)}>
+                  <CalendarPlus />
+                  Вытащить из бэклога
+                </Button>
+              )}
+            </div>
+          ) : (
+            <small>Сначала добавьте рабочую колонку на доске.</small>
+          ))}
         <Field
           label="Название задачи"
           required
@@ -88,7 +160,7 @@ function Details({
         <Problem error={update.error} />
         <div className="row flex-wrap">
           <Button className="primary" type="submit" disabled={update.isPending}>
-            Сохранить
+            {scheduling ? "Сохранить и вернуть на доску" : "Сохранить"}
           </Button>
           <Button
             onClick={async () => {
@@ -101,7 +173,7 @@ function Details({
           </Button>
         </div>
       </form>
-      <Locations task={initial} close={close} />
+      {!scheduling && <Locations task={initial} close={close} />}
       <Comments task={initial} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button

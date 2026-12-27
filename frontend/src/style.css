@@ -1074,3 +1074,17 @@ input[type="radio"]:focus-visible {
 .btn.confirm-delete:hover {
   background: #922529;
 }
+
+.toggle .backlog-target[data-dragging="true"] {
+  outline: 2px dashed var(--color-ocean);
+  outline-offset: -2px;
+  color: var(--color-ocean);
+  position: relative;
+  z-index: 1000;
+  background: white;
+}
+.toggle .backlog-target[data-over="true"] {
+  outline: 0;
+  background: var(--color-ocean);
+  color: white;
+}

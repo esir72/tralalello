@@ -49,7 +49,47 @@ with sync_playwright() as pw:
         expect(row).to_have_count(0)
         view("Бэклог")
         expect(row).to_have_count(1)
-        assert len(request.get(path + "/tasks").json()) == 1
+        [original] = request.get(path + "/tasks").json()
+        row.locator("a").click()
+        page.get_by_text("Вытащить из бэклога").click()
+        page.locator("[name=destination]").select_option(label="В работе")
+        page.locator("[name=due]").fill("2027-01-15")
+        page.locator("[name=priority]").select_option("high")
+        page.get_by_text("Сохранить и вернуть на доску").click()
+        expect(row).to_have_count(0)
+        [planned] = request.get(path + "/tasks").json()
+        assert planned["due"] == "2027-01-15" and planned["priority"] == "high"
+        view("Доска")
+        card = page.locator(".lane").nth(1).locator(".card")
+        expect(card).to_contain_text(title)
+        target = page.locator(".backlog-target")
+        start = card.bounding_box()
+        end = target.bounding_box()
+        page.mouse.move(start["x"] + 50, start["y"] + 25)
+        page.mouse.down()
+        page.mouse.move(start["x"] + 65, start["y"] + 25, steps=4)
+        page.mouse.move(
+            end["x"] + end["width"] / 2, end["y"] + end["height"] / 2, steps=25
+        )
+        expect(target).to_have_attribute("data-over", "true")
+        page.screenshot(
+            path=local / "drop.png", clip={"x": 0, "y": 0, "width": 1000, "height": 400}
+        )
+        with page.expect_response(
+            lambda r: "/placements/" in r.url and r.request.method == "PATCH"
+        ) as patch:
+            page.mouse.up()
+        assert patch.value.ok
+        expect(card).to_have_count(0)
+        [returned] = request.get(path + "/tasks").json()
+        assert (
+            returned["id"] == original["id"]
+            and returned["due"] is None
+            and returned["priority"] == "high"
+        )
+        view("Бэклог")
+        row.locator("a").click()
+        expect(page.locator("[name=due]")).to_have_value("")
         print("Backlog OK")
     finally:
         for t in request.get(path + "/tasks").json():
