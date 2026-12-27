@@ -21,7 +21,6 @@ export function usePeople({ task }: { task: Model["Task"] }) {
 }
 export function Properties({ task }: { task: Model["Task"] }) {
   const people = usePeople({ task });
-  const [priority, setPriority] = useState(task.priority);
   const [items, update] = useState(() =>
     task.checklist.map((item) => ({
       text: String(item.text),
@@ -33,12 +32,7 @@ export function Properties({ task }: { task: Model["Task"] }) {
       <div className="fields">
         <label>
           Приоритет
-          <select
-            name="priority"
-            data-priority={priority}
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-          >
+          <select name="priority" defaultValue={task.priority}>
             <option value="low">Низкий</option>
             <option value="normal">Обычный</option>
             <option value="high">Высокий</option>

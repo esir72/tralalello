@@ -462,16 +462,24 @@ input[type="radio"]:focus-visible {
   transition: border-color 0.15s;
 }
 [data-priority="high"] {
-  --task-fill: #ffe6e7;
-  --task-edge: #f5b5bb;
+  --ribbon: #e46470;
 }
 [data-priority="normal"] {
-  --task-fill: #def7ee;
-  --task-edge: #a4dfcd;
+  --ribbon: #51bfa2;
 }
-[data-priority] {
-  background-color: var(--task-fill, white);
-  border-color: var(--task-edge, var(--color-line));
+:is([data-priority="high"], [data-priority="normal"]) {
+  position: relative;
+}
+:is([data-priority="high"], [data-priority="normal"])::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 22px;
+  height: 22px;
+  background: var(--ribbon);
+  clip-path: polygon(0 13px, 13px 0, 100% 0, 0 100%);
+  pointer-events: none;
 }
 .card strong {
   font-weight: 550;
@@ -1025,8 +1033,8 @@ input[type="radio"]:focus-visible {
 }
 
 :is(.inbox, .listview) [data-priority] {
-  background-color: var(--task-fill, white);
-  border: 1px solid var(--task-edge, var(--color-line));
+  background-color: white;
+  border: 1px solid var(--color-line);
   border-radius: 10px;
   margin-block: 6px;
   padding-inline: 12px;
