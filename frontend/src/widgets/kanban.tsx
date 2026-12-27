@@ -1,3 +1,4 @@
+import { taskNumber, useOpenSearch } from "../features/search";
 import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
 import { ColumnSwitcher } from "../features/column-switcher";
@@ -111,11 +112,17 @@ export function Kanban({ bid }: { bid: string }) {
     else next.delete(key);
     setSearch(next, { replace: true });
   }
+  const number = taskNumber(q);
+  const openSearch = useOpenSearch();
   const visible = scoped.filter(
     (t) =>
       (!priority || priority === t.priority) &&
       (!tag || t.labels.includes(tag)) &&
-      (t.title + " " + t.description).toLowerCase().includes(q.toLowerCase()),
+      (number !== undefined
+        ? String(t.number) === number
+        : (t.title + " " + t.description)
+            .toLowerCase()
+            .includes(q.toLowerCase())),
   );
   const tasks = (cid: string) =>
     visible.filter((t) =>
@@ -183,6 +190,13 @@ export function Kanban({ bid }: { bid: string }) {
           type="search"
           value={q}
           placeholder="Поиск на доске"
+          title="Введите номер и нажмите Enter для поиска по всем доскам"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && number !== undefined) {
+              e.preventDefault();
+              openSearch(q);
+            }
+          }}
           onChange={(e) => filter("q", e.target.value)}
         />
         <select

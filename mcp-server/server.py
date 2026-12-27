@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 import sys
 from typing import Any
 from uuid import UUID
@@ -80,11 +81,15 @@ async def search_tasks(
     offset: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
-    """Find visible tasks by title or description. Page with offset and limit (1–100)."""
+    """Find visible tasks by exact number (123, #123, №123), title or description. Limit 1–100."""
     if not 1 <= limit <= 100 or offset < 0:
         raise ValueError("Invalid page")
+    query = query.strip()
     if board_id:
         data = await call(ctx, "GET", f"boards/{board_id}/tasks")
+        if match := re.fullmatch(r"[#№]?\s*([0-9]+)", query):
+            number = match[1].lstrip("0")
+            return [t for t in data if str(t["number"]) == number][offset : offset + limit]
         return [
             t for t in data if query.casefold() in (t["title"] + " " + t["description"]).casefold()
         ][offset : offset + limit]

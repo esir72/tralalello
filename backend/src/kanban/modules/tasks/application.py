@@ -1,3 +1,4 @@
+import re
 from typing import Protocol
 from uuid import UUID
 
@@ -19,6 +20,7 @@ class TasksStore(Protocol):
         offset: int = 0,
         limit: int | None = None,
         mine: bool = False,
+        number: int | None = None,
     ) -> list[Task]: ...
     async def get(self, uid: UUID, tid: UUID) -> Task | None: ...
     async def backlog_id(self, bid: UUID) -> UUID | None: ...
@@ -162,7 +164,13 @@ class PlanTask(Action):
 
 class SearchTasks(Action):
     async def execute(self, q: str, offset: int, limit: int) -> list[Task]:
-        return await self.store.read(self.uid, query=q, offset=offset, limit=limit)
+        term = q.strip()
+        if match := re.fullmatch(r"[#№]?\s*([0-9]+)", term):
+            number = int(match[1])
+            if not 0 < number < 2**63:
+                return []
+            return await self.store.read(self.uid, number=number, offset=offset, limit=limit)
+        return await self.store.read(self.uid, query=term, offset=offset, limit=limit)
 
 
 class MyTasks(Action):
