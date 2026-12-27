@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Labels, Meta } from "../features/properties";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
@@ -35,6 +35,34 @@ const palette = [
   "#c55350",
 ];
 export function Kanban({ bid }: { bid: string }) {
+  const preference = "label-names:" + bid;
+  const [expanded, setExpanded] = useState(
+    () => localStorage.getItem(preference) === "true",
+  );
+  useEffect(() => {
+    localStorage.setItem(preference, String(expanded));
+  }, [expanded, preference]);
+  useEffect(() => {
+    function handle(e: KeyboardEvent) {
+      if (
+        e.key !== ";" ||
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.repeat ||
+        !document.querySelector(".card-labels") ||
+        document.querySelector('[role="dialog"]') ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable]"))
+      )
+        return;
+      e.preventDefault();
+      setExpanded((value) => !value);
+    }
+    document.addEventListener("keydown", handle);
+    return () => document.removeEventListener("keydown", handle);
+  }, []);
   const params = { path: { bid } };
   const key = ["board", bid];
   const refresh = async () => {
@@ -343,36 +371,41 @@ export function Kanban({ bid }: { bid: string }) {
               <div className="cards">
                 {tasks(c.id).map((t) => (
                   <DraggableCard key={t.id} id={t.id}>
-                    <Link
-                      className="card"
-                      {...priorityProps(t.priority)}
-                      to={
-                        "?" +
-                        new URLSearchParams([
-                          ...search,
-                          ["task", t.id],
-                        ]).toString()
-                      }
-                    >
-                      <Labels task={t} />
-                      <strong>{t.title}</strong>
-                      {t.description && (
-                        <p className="line-clamp-2 text-muted">
-                          {t.description}
-                        </p>
-                      )}
-                      <div className="row flex-wrap">
-                        <small>#{t.number}</small>
-                        <Meta task={t} />
-                        {t.description && <AlignLeft />}
-                        {t.placements.length > 1 && (
-                          <span className="row ml-auto">
-                            <Layers />
-                            {t.placements.length}
-                          </span>
+                    <div className="card" {...priorityProps(t.priority)}>
+                      <Labels
+                        task={t}
+                        compact={!expanded}
+                        toggle={() => setExpanded((value) => !value)}
+                      />
+                      <Link
+                        className="card-content"
+                        to={
+                          "?" +
+                          new URLSearchParams([
+                            ...search,
+                            ["task", t.id],
+                          ]).toString()
+                        }
+                      >
+                        <strong>{t.title}</strong>
+                        {t.description && (
+                          <p className="line-clamp-2 text-muted">
+                            {t.description}
+                          </p>
                         )}
-                      </div>
-                    </Link>
+                        <div className="row flex-wrap">
+                          <small>#{t.number}</small>
+                          <Meta task={t} />
+                          {t.description && <AlignLeft />}
+                          {t.placements.length > 1 && (
+                            <span className="row ml-auto">
+                              <Layers />
+                              {t.placements.length}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    </div>
                   </DraggableCard>
                 ))}
                 <Button className="newtask" onClick={() => add(c.id)}>
