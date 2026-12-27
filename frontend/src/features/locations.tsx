@@ -1,3 +1,4 @@
+import { ensureBacklog } from "./backlog";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
@@ -92,6 +93,7 @@ function LocationRow({
   const [selected, select] = useState("");
   const action = useMutation({
     mutationFn: async (cid: string) => {
+      if (cid === "backlog") cid = await ensureBacklog(bid);
       const params = { path: { tid, bid } };
       const url = "/api/v1/tasks/{tid}/placements/{bid}";
       if (!cid) await api.DELETE(url, { params });
@@ -125,6 +127,9 @@ function LocationRow({
                   {c.title}
                 </option>
               ))}
+              {!columns.some((c) => c.backlog) && (
+                <option value="backlog">Бэклог</option>
+              )}
             </select>
           ) : (
             <small>

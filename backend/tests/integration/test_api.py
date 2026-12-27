@@ -79,7 +79,21 @@ async def test_workspace() -> None:
         assert (await b.put(url + "/order", json=[c2, c1])).status_code == 200
         assert (await a.get(cols)).json()[0]["id"] == c2
         assert (await b.put(cols, json=dict(todo, cid=c3))).status_code == 409
+        backlog_url = url + "/backlog"
+        backlog = (await b.put(backlog_url)).json()
+        assert (await a.put(backlog_url)).json() == backlog
+        assert (await b.put(f"boards/{second}/backlog")).status_code == 403
+        assert (await a.put(url + "/order", json=[c2, c1])).is_success
+        columns = (await a.get(cols)).json()
+        assert [c["id"] for c in columns if c["backlog"]] == [backlog]
+        assert (await a.put(cols, json=dict(todo, cid=backlog, completed=True))).status_code == 409
         cards = url + "/tasks"
+        idea = (await a.post(cards, json=dict(title="Idea", cid=backlog))).json()
+        assert (await b.delete(cols + "/" + backlog)).status_code == 409
+        path = f"tasks/{idea}/placements/{bid}"
+        assert (await b.patch(path, json=dict(cid=c1, version=1))).is_success
+        assert (await a.patch(path, json=dict(cid=backlog, version=2))).is_success
+        assert (await a.delete("tasks/" + idea)).is_success
         tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
         task = f"tasks/{tid}"
         assert (await a.delete(cols + "/" + c1)).status_code == 409

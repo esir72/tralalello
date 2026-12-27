@@ -117,7 +117,7 @@ export function DragBoard({
         cache.setQueryData([...key, "columns"], next);
         await api.PUT("/api/v1/boards/{bid}/order", {
           params: { path: { bid } },
-          body: next.map((c) => c.id),
+          body: next.filter((c) => !c.backlog).map((c) => c.id),
         });
         return;
       }

@@ -9,6 +9,7 @@ from kanban.modules.boards.application import (
     DeleteBoard,
     DeleteColumn,
     EditBoard,
+    EnsureBacklog,
     Invite,
     Kick,
     ListBoards,
@@ -81,6 +82,12 @@ async def invite(action: FromDishka[Invite], bid: UUID, data: InviteData) -> Non
 @router.delete("/boards/{bid}/members/{member}")
 async def kick(action: FromDishka[Kick], bid: UUID, member: UUID) -> None:
     await action.execute(bid, member)
+
+
+@router.put("/boards/{bid}/backlog")
+async def ensure_backlog(action: FromDishka[EnsureBacklog], bid: UUID) -> UUID:
+    """Enable the board backlog or return its existing column ID."""
+    return await action.execute(bid)
 
 
 @router.get("/boards/{bid}/columns")

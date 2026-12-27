@@ -38,6 +38,7 @@ class Column:
     color: str
     completed: bool
     position: int
+    backlog: bool
 
 
 class ColumnOccupied(Conflict):

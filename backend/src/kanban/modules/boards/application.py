@@ -23,6 +23,7 @@ class BoardsStore(Protocol):
     async def kick(self, bid: UUID, member: UUID) -> None: ...
     async def lock_board(self, bid: UUID) -> None: ...
     async def columns(self, bid: UUID) -> list[Column]: ...
+    async def ensure_backlog(self, bid: UUID) -> UUID: ...
     async def column(
         self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
     ) -> UUID: ...
@@ -106,6 +107,14 @@ class ListColumns(Action):
         return await self.store.columns(bid)
 
 
+class EnsureBacklog(Action):
+    async def execute(self, bid: UUID) -> UUID:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+            await self.store.lock_board(bid)
+            return await self.store.ensure_backlog(bid)
+
+
 class SaveColumn(Action):
     async def execute(
         self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
@@ -129,7 +138,7 @@ class ReorderColumns(Action):
         async with self.uow.transaction():
             BoardAccessPolicy.require(await self.store.access(bid, self.uid))
             await self.store.lock_board(bid)
-            cols = await self.store.columns(bid)
+            cols = [c for c in await self.store.columns(bid) if not c.backlog]
             if not cols or len(ids) != len(cols) or set(ids) != {c.id for c in cols}:
                 raise Conflict
             await self.store.reorder(bid, ids)
