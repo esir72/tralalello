@@ -34,7 +34,8 @@ class SqlTasksStore:
             text("""WITH visible AS (
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
  SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
- v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name
+ v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name,
+ (SELECT count(*) FROM attachments a WHERE a.task_id=t.id)
  FROM tasks t
  LEFT JOIN users u ON u.id=t.assignee AND (u.id=:uid OR EXISTS(
  SELECT FROM visible vv JOIN board_members bm USING(board_id)
@@ -69,6 +70,7 @@ class SqlTasksStore:
                     row[13],
                     row[14],
                     row[15],
+                    row[16],
                 ),
             )
             if row[6]:

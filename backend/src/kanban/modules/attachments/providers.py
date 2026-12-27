@@ -5,7 +5,7 @@ from dishka import AsyncContainer, Provider, Scope
 
 from kanban.bootstrap.config import Settings
 from kanban.modules.attachments import application as a
-from kanban.modules.attachments.infrastructure import S3Objects, SqlFiles
+from kanban.modules.attachments.infrastructure import PillowRenderer, S3Objects, SqlFiles
 
 
 def storage(settings: Settings) -> a.Objects:
@@ -20,6 +20,8 @@ def storage(settings: Settings) -> a.Objects:
 def provider() -> Provider:
     p = Provider(scope=Scope.REQUEST)
     p.provide(storage, scope=Scope.APP)
+    p.provide(PillowRenderer, provides=a.ImageRenderer, scope=Scope.APP)
+    p.provide(a.PreviewImage)
     p.provide(SqlFiles, provides=a.Files)
     for cls in (a.ListFiles, a.UploadFile, a.DownloadFile, a.DeleteFile, a.CollectFiles):
         p.provide(cls)

@@ -48,3 +48,22 @@ async def download(tid: UUID, fid: UUID, action: FromDishka[a.DownloadFile]) -> 
 async def delete_attachment(tid: UUID, fid: UUID, action: FromDishka[a.DeleteFile]) -> None:
     """Only the uploader or task creator can delete an attachment."""
     await action.execute(tid, fid)
+
+
+@router.get(
+    "/{fid}/preview", response_class=Response, responses={200: {"content": {"image/webp": {}}}}
+)
+async def preview(
+    tid: UUID, fid: UUID, action: FromDishka[a.PreviewImage], thumbnail: bool = False
+) -> Response:
+    """Return a static WebP preview at up to 2560 px or a 160 px thumbnail."""
+    data = await action.execute(tid, fid, thumbnail)
+    return Response(
+        data,
+        media_type="image/webp",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox",
+        },
+    )

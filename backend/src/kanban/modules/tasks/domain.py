@@ -28,6 +28,7 @@ class Task:
     checklist: list[dict[str, str | bool]]
     assignee: UUID | None
     assigned_name: str | None
+    attachment_count: int
 
 
 class TaskAccessPolicy:
