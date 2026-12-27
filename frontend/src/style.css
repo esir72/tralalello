@@ -1039,3 +1039,19 @@ input[type="radio"]:focus-visible {
   margin-block: 6px;
   padding-inline: 12px;
 }
+
+.backlog-form input {
+  min-width: 0;
+}
+.backlog-form .btn {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .toolbar .toggle svg {
+    display: none;
+  }
+  .toolbar .toggle .btn {
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+}

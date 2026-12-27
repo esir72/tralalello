@@ -86,11 +86,24 @@ class SqlBoardsStore:
 
     async def columns(self, bid: UUID) -> list[Column]:
         rows = await self.db.execute(
-            text("""SELECT id,title,color,completed,position
- FROM columns WHERE board_id=:bid ORDER BY position,id"""),
+            text("""SELECT id,title,color,completed,position,backlog
+ FROM columns WHERE board_id=:bid ORDER BY backlog,position,id"""),
             dict(bid=bid),
         )
         return [Column(*r) for r in rows]
+
+    async def ensure_backlog(self, bid: UUID) -> UUID:
+        value: UUID = (
+            await self.db.execute(
+                text("""
+ INSERT INTO columns(board_id,title,color,completed,position,backlog)
+ VALUES(:bid,'Бэклог','#5883a5',false,0,true)
+ ON CONFLICT (board_id) WHERE backlog DO UPDATE SET backlog=true
+ RETURNING id"""),
+                dict(bid=bid),
+            )
+        ).scalar_one()
+        return value
 
     async def column(
         self, bid: UUID, cid: UUID | None, title: str, color: str, completed: bool
@@ -102,7 +115,7 @@ class SqlBoardsStore:
  RETURNING id"""
             if not cid
             else """UPDATE columns SET title=:title,color=:color,
- completed=:completed WHERE id=:cid AND board_id=:bid RETURNING id"""
+ completed=:completed WHERE id=:cid AND board_id=:bid AND NOT backlog RETURNING id"""
         )
         value: UUID | None = await self.db.scalar(
             text(sql), dict(bid=bid, cid=cid, title=title, color=color, completed=completed)

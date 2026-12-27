@@ -356,6 +356,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/backlog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ensure Backlog
+     * @description Enable the board backlog or return its existing column ID.
+     */
+    put: operations["ensure_backlog_api_v1_boards__bid__backlog_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/columns": {
     parameters: {
       query?: never;
@@ -504,6 +524,8 @@ export interface components {
       completed: boolean;
       /** Position */
       position: number;
+      /** Backlog */
+      backlog: boolean;
     };
     /** ColumnData */
     ColumnData: {
@@ -1766,6 +1788,37 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ensure_backlog_api_v1_boards__bid__backlog_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
         };
       };
       /** @description Validation Error */

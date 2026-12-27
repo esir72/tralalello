@@ -1,7 +1,14 @@
+import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
 import { ColumnSwitcher } from "../features/column-switcher";
 import { ListView } from "./list-view";
-import { List, Columns3, Search, SlidersHorizontal } from "lucide-react";
+import {
+  List,
+  Columns3,
+  Archive,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Labels, Meta } from "../features/properties";
 import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -28,7 +35,7 @@ export function Kanban({ bid }: { bid: string }) {
     await cache.invalidateQueries({ queryKey: key });
   };
   const {
-    data: cols = [],
+    data: columns = [],
     error,
     isLoading,
   } = useQuery({
@@ -36,6 +43,8 @@ export function Kanban({ bid }: { bid: string }) {
     queryFn: async () =>
       (await api.GET("/api/v1/boards/{bid}/columns", { params })).data ?? [],
   });
+  const cols = columns.filter((c) => !c.backlog);
+  const backlog = columns.find((c) => c.backlog);
   const [editing, edit] = useState<Column | "new" | null>(null);
   const change = useMutation({
     mutationFn: async (action: () => Promise<unknown>) => {
@@ -65,13 +74,30 @@ export function Kanban({ bid }: { bid: string }) {
   });
   const all = cards.data ?? [];
   const list = search.get("view") === "list";
+  const planning = search.get("view") === "backlog";
+  const [idea, setIdea] = useState("");
+  const capture = useMutation({
+    mutationFn: async (title: string) => {
+      const cid = backlog?.id ?? (await ensureBacklog(bid));
+      await api.POST("/api/v1/boards/{bid}/tasks", {
+        params,
+        body: { title, cid },
+      });
+    },
+    onSuccess: () => setIdea(""),
+    onSettled: refresh,
+  });
+  const inBacklog = (t: Model["Task"]) =>
+    t.placements.some((p) => p.board_id === bid && p.column_id === backlog?.id);
+  const scoped = all.filter((t) => inBacklog(t) === planning);
+
   const q = search.get("q") ?? "";
   const priority = search.get("priority") ?? "";
   const tag = search.get("tag") ?? "";
   const [panel, setPanel] = useState<"search" | "filters" | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const filterCount = Number(!!priority) + Number(!!tag);
-  const tags = Array.from(new Set(all.flatMap((t) => t.labels)));
+  const tags = Array.from(new Set(scoped.flatMap((t) => t.labels)));
   function filter(key: string, v: string) {
     const next = new URLSearchParams(window.location.search);
     if (key === "task") next.delete("comment");
@@ -79,7 +105,7 @@ export function Kanban({ bid }: { bid: string }) {
     else next.delete(key);
     setSearch(next, { replace: true });
   }
-  const visible = all.filter(
+  const visible = scoped.filter(
     (t) =>
       (!priority || priority === t.priority) &&
       (!tag || t.labels.includes(tag)) &&
@@ -110,13 +136,23 @@ export function Kanban({ bid }: { bid: string }) {
         }}
       >
         <div className="toggle">
-          <Button aria-pressed={!list} onClick={() => filter("view", "")}>
+          <Button
+            aria-pressed={!list && !planning}
+            onClick={() => filter("view", "")}
+          >
             <Columns3 />
             Доска
           </Button>
           <Button aria-pressed={list} onClick={() => filter("view", "list")}>
             <List />
             Список
+          </Button>
+          <Button
+            aria-pressed={planning}
+            onClick={() => filter("view", "backlog")}
+          >
+            <Archive />
+            Бэклог
           </Button>
         </div>
         <Button
@@ -178,16 +214,74 @@ export function Kanban({ bid }: { bid: string }) {
         {(q || priority || tag) && (
           <Button
             className="reset-board"
-            onClick={() => setSearch(list ? { view: "list" } : {})}
+            onClick={() =>
+              setSearch(
+                planning ? { view: "backlog" } : list ? { view: "list" } : {},
+              )
+            }
           >
             Сбросить ({visible.length})
           </Button>
         )}
       </div>
-      {list && cols.length ? (
-        <ListView bid={bid} cols={cols} search={search} tasks={tasks} />
+      {planning && (
+        <>
+          <form
+            className="row backlog-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (idea.trim() && !capture.isPending)
+                capture.mutate(idea.trim());
+            }}
+          >
+            <input
+              aria-label="Новая идея или задача"
+              placeholder="Записать идею или задачу…"
+              value={idea}
+              onChange={(e) => setIdea(e.target.value)}
+              readOnly={capture.isPending}
+              required
+              maxLength={250}
+            />
+            <Button
+              type="submit"
+              className="primary"
+              aria-label="Добавить в бэклог"
+              disabled={!idea.trim() || capture.isPending}
+            >
+              <Plus />
+              Добавить
+            </Button>
+          </form>
+          <Problem error={capture.error} />
+        </>
+      )}
+      {planning && !visible.length ? (
+        <div className="empty">
+          {cards.isLoading ? (
+            "Загрузка…"
+          ) : scoped.length ? (
+            "Нет задач по выбранным фильтрам"
+          ) : (
+            <>
+              <Archive />
+              <h2>Бэклог пуст</h2>
+              <p>
+                Запишите идею выше или выберите «Бэклог» в расположении задачи.
+              </p>
+            </>
+          )}
+        </div>
+      ) : planning || (list && cols.length) ? (
+        <ListView
+          bid={bid}
+          cols={columns}
+          planning={planning}
+          search={search}
+          tasks={tasks}
+        />
       ) : (
-        <DragBoard bid={bid} cols={cols} all={all}>
+        <DragBoard bid={bid} cols={columns} all={all}>
           <div className="lanes">
             {cols.map((c, i) => (
               <Lane key={c.id} id={c.id}>
