@@ -82,7 +82,27 @@ with sync_playwright() as pw:
         page.locator(".card").filter(has_text="Согласовать").locator("strong").click()
         sheet = page.locator(".sheet")
         sheet.get_by_text("Выбрать метки", exact=True).click()
-        sheet.locator(".label-option").filter(has_text="Продукт").click()
+        options = sheet.locator(".label-option")
+        expect(options).to_have_count(8)
+        picker = sheet.locator(".label-picker")
+        for width in (1440, 360):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert options.evaluate_all("""els=>{
+              const rows=new Set(els.map(e=>e.offsetTop))
+              return rows.size>1 && rows.size<els.length
+            }""")
+            assert picker.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            picker.screenshot(path=local / f"label-chips-{width}.png")
+        # Exercise the maximum label length with no convenient word breaks.
+        label = options.first.locator("span")
+        original = label.text_content()
+        label.evaluate("(el,text)=>el.textContent=text", "Ш" * 40)
+        assert options.first.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        assert picker.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        label.evaluate("(el,text)=>el.textContent=text", original)
+        product = options.filter(has_text="Продукт")
+        product.click()
+        expect(product).to_have_attribute("aria-pressed", "true")
         search = page.get_by_label("Поиск или создание метки")
         search.fill("Аналитика")
         page.get_by_label("Цвет #a58aec").click()

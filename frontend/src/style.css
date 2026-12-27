@@ -1169,12 +1169,26 @@ button.label .lucide {
   width: 14px;
   height: 14px;
 }
-.label-picker .label-option {
-  padding: 2px;
-  justify-content: flex-start;
-}
-.label-option .label {
+button.label-option {
+  min-width: 0;
   padding: 7px 10px;
+  border-radius: 15px;
+  cursor: pointer;
+}
+.label-option[aria-pressed="true"] {
+  outline: 2px solid var(--color-ocean);
+  outline-offset: 1px;
+}
+.label-option:focus-visible {
+  outline: 2px dashed var(--color-ink);
+  outline-offset: 2px;
+}
+.label-option:hover:enabled {
+  filter: brightness(0.94);
+}
+.label-option:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 .swatches {
   display: grid;
