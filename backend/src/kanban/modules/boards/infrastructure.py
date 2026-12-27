@@ -1,3 +1,5 @@
+from hashlib import sha256
+from secrets import token_urlsafe
 from uuid import UUID
 
 from sqlalchemy import text
@@ -7,7 +9,11 @@ from kanban.modules.boards.domain import (
     Board,
     Column,
     ColumnOccupied,
+    CreatedLink,
+    InvalidInvite,
+    Invitation,
     InvitationError,
+    InviteLink,
     Member,
 )
 from kanban.modules.identity.domain import Conflict
@@ -141,3 +147,64 @@ class SqlBoardsStore:
  AND id=:cid"""),
             [dict(bid=bid, cid=c, pos=i * 1024) for i, c in enumerate(ids, 1)],
         )
+
+    async def create_link(self, bid: UUID) -> CreatedLink:
+        code = token_urlsafe(32)
+        await self.db.execute(
+            text("DELETE FROM board_invites WHERE board_id=:bid AND expires<=now()"), dict(bid=bid)
+        )
+        row = (
+            await self.db.execute(
+                text("""INSERT INTO board_invites(board_id,digest)
+ VALUES(:bid,:digest) RETURNING id,expires"""),
+                dict(bid=bid, digest=sha256(code.encode()).hexdigest()),
+            )
+        ).one()
+        return CreatedLink(InviteLink(*row), code)
+
+    async def links(self, bid: UUID) -> list[InviteLink]:
+        rows = await self.db.execute(
+            text("""SELECT id,expires FROM board_invites
+ WHERE board_id=:bid AND expires>now() ORDER BY expires DESC"""),
+            dict(bid=bid),
+        )
+        return [InviteLink(*r) for r in rows]
+
+    async def revoke_link(self, bid: UUID, lid: UUID) -> None:
+        await self.db.execute(
+            text("DELETE FROM board_invites WHERE board_id=:bid AND id=:lid"),
+            dict(bid=bid, lid=lid),
+        )
+
+    async def preview_link(self, code: str, uid: UUID) -> Invitation:
+        row = (
+            await self.db.execute(
+                text("""SELECT b.title, EXISTS(
+ SELECT FROM board_members m WHERE m.board_id=b.id AND m.user_id=:uid)
+ FROM board_invites i JOIN boards b ON b.id=i.board_id
+ WHERE i.digest=:digest AND i.expires>now()"""),
+                dict(uid=uid, digest=sha256(code.encode()).hexdigest()),
+            )
+        ).first()
+        if not row:
+            raise InvalidInvite
+        return Invitation(*row)
+
+    async def accept_link(self, code: str, uid: UUID) -> UUID:
+        row = (
+            await self.db.execute(
+                text("""SELECT id,board_id FROM board_invites
+ WHERE digest=:digest AND expires>clock_timestamp() FOR UPDATE"""),
+                dict(digest=sha256(code.encode()).hexdigest()),
+            )
+        ).first()
+        if not row:
+            raise InvalidInvite
+        joined = await self.db.scalar(
+            text("""INSERT INTO board_members(board_id,user_id)
+ VALUES(:bid,:uid) ON CONFLICT DO NOTHING RETURNING user_id"""),
+            dict(bid=row.board_id, uid=uid),
+        )
+        if joined:
+            await self.revoke_link(row.board_id, row.id)
+        return UUID(str(row.board_id))

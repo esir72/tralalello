@@ -1,11 +1,13 @@
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from kanban.modules.boards.application import (
+    AcceptLink,
     CreateBoard,
+    CreateLink,
     DeleteBoard,
     DeleteColumn,
     EditBoard,
@@ -14,13 +16,19 @@ from kanban.modules.boards.application import (
     Kick,
     ListBoards,
     ListColumns,
+    ListLinks,
     Members,
+    PreviewLink,
     ReorderColumns,
+    RevokeLink,
     SaveColumn,
 )
 from kanban.modules.boards.domain import (
     Board,
     Column,
+    CreatedLink,
+    Invitation,
+    InviteLink,
     Member,
 )
 
@@ -108,3 +116,35 @@ async def delete_column(action: FromDishka[DeleteColumn], bid: UUID, cid: UUID) 
 @router.put("/boards/{bid}/order")
 async def reorder_columns(action: FromDishka[ReorderColumns], bid: UUID, ids: list[UUID]) -> None:
     await action.execute(bid, ids)
+
+
+class InviteCode(BaseModel):
+    code: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/boards/{bid}/invite-links", status_code=201)
+async def create_link(action: FromDishka[CreateLink], bid: UUID, response: Response) -> CreatedLink:
+    """Issue a one-use invitation valid for seven days. The code is shown only once."""
+    response.headers["Cache-Control"] = "no-store"
+    return await action.execute(bid)
+
+
+@router.get("/boards/{bid}/invite-links")
+async def list_links(action: FromDishka[ListLinks], bid: UUID) -> list[InviteLink]:
+    return await action.execute(bid)
+
+
+@router.delete("/boards/{bid}/invite-links/{lid}", status_code=204)
+async def revoke_link(action: FromDishka[RevokeLink], bid: UUID, lid: UUID) -> None:
+    await action.execute(bid, lid)
+
+
+@router.post("/invites/preview")
+async def preview_link(action: FromDishka[PreviewLink], data: InviteCode) -> Invitation:
+    return await action.execute(data.code)
+
+
+@router.post("/invites/accept")
+async def accept_link(action: FromDishka[AcceptLink], data: InviteCode) -> UUID:
+    """Join as a member. Opening as an existing member preserves the invitation."""
+    return await action.execute(data.code)

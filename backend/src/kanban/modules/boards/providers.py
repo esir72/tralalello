@@ -1,8 +1,10 @@
 from dishka import Provider, Scope
 
 from kanban.modules.boards.application import (
+    AcceptLink,
     BoardsStore,
     CreateBoard,
+    CreateLink,
     DeleteBoard,
     DeleteColumn,
     EditBoard,
@@ -11,8 +13,11 @@ from kanban.modules.boards.application import (
     Kick,
     ListBoards,
     ListColumns,
+    ListLinks,
     Members,
+    PreviewLink,
     ReorderColumns,
+    RevokeLink,
     SaveColumn,
 )
 from kanban.modules.boards.infrastructure import SqlBoardsStore
@@ -24,6 +29,11 @@ def provider() -> Provider:
     for cls in (
         ListBoards,
         CreateBoard,
+        CreateLink,
+        ListLinks,
+        RevokeLink,
+        PreviewLink,
+        AcceptLink,
         EditBoard,
         EnsureBacklog,
         DeleteBoard,

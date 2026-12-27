@@ -10,7 +10,7 @@ const form = z.object({
   email: z.email("Проверьте адрес почты"),
   password: z.string().min(8, "Минимум 8 символов"),
 });
-export function Auth() {
+export function Auth({ invite = false }: { invite?: boolean }) {
   const [signup, toggle] = useState(false);
   const {
     register,
@@ -34,6 +34,11 @@ export function Auth() {
         <Brand />
         <form onSubmit={handleSubmit((v) => login.mutate(v))}>
           <h1>{signup ? "Создать аккаунт" : "Вход в аккаунт"}</h1>
+          {invite && (
+            <p>
+              Войдите или создайте аккаунт, чтобы принять приглашение на доску.
+            </p>
+          )}
           {signup && (
             <Field
               label="Имя"

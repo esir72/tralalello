@@ -5,6 +5,9 @@ from kanban.modules.boards.domain import (
     Board,
     BoardAccessPolicy,
     Column,
+    CreatedLink,
+    Invitation,
+    InviteLink,
     Member,
 )
 from kanban.modules.identity.domain import Conflict, Forbidden, User
@@ -13,6 +16,11 @@ from kanban.shared.uow import UnitOfWork
 
 
 class BoardsStore(Protocol):
+    async def create_link(self, bid: UUID) -> CreatedLink: ...
+    async def links(self, bid: UUID) -> list[InviteLink]: ...
+    async def revoke_link(self, bid: UUID, lid: UUID) -> None: ...
+    async def preview_link(self, code: str, uid: UUID) -> Invitation: ...
+    async def accept_link(self, code: str, uid: UUID) -> UUID: ...
     async def access(self, bid: UUID, uid: UUID) -> bool | None: ...
     async def boards(self, uid: UUID) -> list[Board]: ...
     async def create(self, uid: UUID, title: str, color: str, icon: str) -> UUID: ...
@@ -142,3 +150,34 @@ class ReorderColumns(Action):
             if not cols or len(ids) != len(cols) or set(ids) != {c.id for c in cols}:
                 raise Conflict
             await self.store.reorder(bid, ids)
+
+
+class CreateLink(Action):
+    async def execute(self, bid: UUID) -> CreatedLink:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid), owner=True)
+            return await self.store.create_link(bid)
+
+
+class ListLinks(Action):
+    async def execute(self, bid: UUID) -> list[InviteLink]:
+        BoardAccessPolicy.require(await self.store.access(bid, self.uid), owner=True)
+        return await self.store.links(bid)
+
+
+class RevokeLink(Action):
+    async def execute(self, bid: UUID, lid: UUID) -> None:
+        async with self.uow.transaction():
+            BoardAccessPolicy.require(await self.store.access(bid, self.uid), owner=True)
+            await self.store.revoke_link(bid, lid)
+
+
+class PreviewLink(Action):
+    async def execute(self, code: str) -> Invitation:
+        return await self.store.preview_link(code, self.uid)
+
+
+class AcceptLink(Action):
+    async def execute(self, code: str) -> UUID:
+        async with self.uow.transaction():
+            return await self.store.accept_link(code, self.uid)

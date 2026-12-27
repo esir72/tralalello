@@ -1,3 +1,4 @@
+import { InviteLinks } from "./invite-links";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { UserPlus, Users } from "lucide-react";
@@ -105,6 +106,7 @@ export function Members({
             </form>
           )}
           <Problem error={error ?? action.error} />
+          {board.owner && <InviteLinks key={bid} bid={bid} />}
           {people.map((p) => (
             <div key={p.id} className="row">
               <span className="avatar">{p.name[0]}</span>
