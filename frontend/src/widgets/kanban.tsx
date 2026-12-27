@@ -1,3 +1,4 @@
+import { byPriority, priorityProps } from "../features/priority";
 import { ColumnSwitcher } from "../features/column-switcher";
 import { ListView } from "./list-view";
 import { List, Columns3, Search, SlidersHorizontal } from "lucide-react";
@@ -58,6 +59,7 @@ export function Kanban({ bid }: { bid: string }) {
   const [adding, add] = useState("");
   const cards = useQuery({
     queryKey: [...key, "tasks"],
+    select: byPriority,
     queryFn: async () =>
       (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
   });
@@ -240,6 +242,7 @@ export function Kanban({ bid }: { bid: string }) {
                     <DraggableCard key={t.id} id={t.id}>
                       <Link
                         className="card"
+                        {...priorityProps(t.priority)}
                         to={
                           "?" +
                           new URLSearchParams([

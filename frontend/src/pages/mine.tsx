@@ -1,3 +1,4 @@
+import { byPriority, priorityProps } from "../features/priority";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Model } from "../shared/api";
@@ -10,6 +11,7 @@ export function Mine({ boards }: { boards: Model["Board"][] }) {
     error,
   } = useQuery({
     queryKey: ["mine"],
+    select: byPriority,
     queryFn: async () => (await api.GET("/api/v1/my-tasks")).data ?? [],
   });
   const names = new Map(boards.map((b) => [b.id, b.title]));
@@ -23,7 +25,11 @@ export function Mine({ boards }: { boards: Model["Board"][] }) {
         <div className="empty">Вам пока не назначили задач.</div>
       ) : (
         items.map((t) => (
-          <article key={t.id} className="grid gap-3 py-4 border-b border-line">
+          <article
+            key={t.id}
+            className="grid gap-3 py-4 border-b border-line"
+            {...priorityProps(t.priority)}
+          >
             <div className="row flex-wrap">
               <small>#{t.number}</small>
               <Labels task={t} />

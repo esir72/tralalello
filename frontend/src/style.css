@@ -461,6 +461,18 @@ input[type="radio"]:focus-visible {
   border: 1px solid #d8e8f5;
   transition: border-color 0.15s;
 }
+[data-priority="high"] {
+  --task-fill: #ffe6e7;
+  --task-edge: #f5b5bb;
+}
+[data-priority="normal"] {
+  --task-fill: #def7ee;
+  --task-edge: #a4dfcd;
+}
+[data-priority] {
+  background-color: var(--task-fill, white);
+  border-color: var(--task-edge, var(--color-line));
+}
 .card strong {
   font-weight: 550;
   font-size: 15px;
@@ -560,7 +572,7 @@ input[type="radio"]:focus-visible {
   gap: 16px;
 }
 .inboxitem:hover {
-  background: var(--color-mist);
+  box-shadow: inset 0 0 0 1px #76bdf1;
 }
 .inboxitem strong {
   font-weight: 550;
@@ -1010,4 +1022,12 @@ input[type="radio"]:focus-visible {
     font-size: 0;
     gap: 0;
   }
+}
+
+:is(.inbox, .listview) [data-priority] {
+  background-color: var(--task-fill, white);
+  border: 1px solid var(--task-edge, var(--color-line));
+  border-radius: 10px;
+  margin-block: 6px;
+  padding-inline: 12px;
 }
