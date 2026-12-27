@@ -370,6 +370,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/labels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Labels
+     * @description Labels for a shared board, or the user's personal labels when bid is omitted.
+     */
+    get: operations["labels_api_v1_labels_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards": {
     parameters: {
       query?: never;
@@ -963,6 +983,10 @@ export interface components {
       due: string | null;
       /** Labels */
       labels: string[];
+      /** Label Colors */
+      label_colors?: {
+        [key: string]: string;
+      };
       /** Checklist */
       checklist: components["schemas"]["CheckItem"][];
       /** Assignee */
@@ -1026,6 +1050,10 @@ export interface components {
       assigned_name: string | null;
       /** Attachment Count */
       attachment_count: number;
+      /** Label Colors */
+      label_colors: {
+        [key: string]: string;
+      };
     };
     /** TokenInfo */
     TokenInfo: {
@@ -2019,6 +2047,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Task"][];
+        };
+      };
+    };
+  };
+  labels_api_v1_labels_get: {
+    parameters: {
+      query?: {
+        bid?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string | null;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

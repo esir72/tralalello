@@ -3,7 +3,8 @@ import { priorityProps } from "../features/priority";
 import { Link } from "react-router-dom";
 import { api, cache, type Model } from "../shared/api";
 import { useMutation } from "@tanstack/react-query";
-import { Labels, Meta } from "../features/properties";
+import { Labels } from "../features/labels";
+import { Meta } from "../features/properties";
 import { Problem } from "../shared/ui";
 type Task = Model["Task"];
 export function ListView({

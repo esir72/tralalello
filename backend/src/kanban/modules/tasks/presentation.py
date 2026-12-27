@@ -14,6 +14,7 @@ from kanban.modules.tasks.application import (
     DetachTask,
     EditTask,
     GetTask,
+    ListLabels,
     MoveTask,
     MyTasks,
     PlanTask,
@@ -36,6 +37,10 @@ class Properties(BaseModel):
     priority: Literal["normal", "high", "low"]
     due: date | None
     labels: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=8)
+    label_colors: dict[
+        Annotated[str, Field(min_length=1, max_length=40)],
+        Annotated[str, Field(pattern="^#[0-9a-fA-F]{6}$")],
+    ] = Field(default_factory=dict, max_length=8)
     checklist: list[CheckItem] = Field(max_length=60)
     assignee: UUID | Literal["keep", ""]
 
@@ -154,3 +159,9 @@ async def my_tasks(
     action: FromDishka[MyTasks],
 ) -> list[Task]:
     return await action.execute()
+
+
+@router.get("/labels")
+async def labels(action: FromDishka[ListLabels], bid: UUID | None = None) -> dict[str, str | None]:
+    """Labels for a shared board, or the user's personal labels when bid is omitted."""
+    return await action.execute(bid)

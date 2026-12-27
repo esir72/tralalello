@@ -10,8 +10,9 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { Labels, Meta } from "../features/properties";
-import { useRef, useState, useEffect } from "react";
+import { CardLabels } from "../features/labels";
+import { Meta } from "../features/properties";
+import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
@@ -35,34 +36,6 @@ const palette = [
   "#c55350",
 ];
 export function Kanban({ bid }: { bid: string }) {
-  const preference = "label-names:" + bid;
-  const [expanded, setExpanded] = useState(
-    () => localStorage.getItem(preference) === "true",
-  );
-  useEffect(() => {
-    localStorage.setItem(preference, String(expanded));
-  }, [expanded, preference]);
-  useEffect(() => {
-    function handle(e: KeyboardEvent) {
-      if (
-        e.key !== ";" ||
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.repeat ||
-        !document.querySelector(".card-labels") ||
-        document.querySelector('[role="dialog"]') ||
-        (e.target instanceof Element &&
-          e.target.closest("input,textarea,select,[contenteditable]"))
-      )
-        return;
-      e.preventDefault();
-      setExpanded((value) => !value);
-    }
-    document.addEventListener("keydown", handle);
-    return () => document.removeEventListener("keydown", handle);
-  }, []);
   const params = { path: { bid } };
   const key = ["board", bid];
   const refresh = async () => {
@@ -372,11 +345,7 @@ export function Kanban({ bid }: { bid: string }) {
                 {tasks(c.id).map((t) => (
                   <DraggableCard key={t.id} id={t.id}>
                     <div className="card" {...priorityProps(t.priority)}>
-                      <Labels
-                        task={t}
-                        compact={!expanded}
-                        toggle={() => setExpanded((value) => !value)}
-                      />
+                      <CardLabels task={t} bid={bid} />
                       <Link
                         className="card-content"
                         to={

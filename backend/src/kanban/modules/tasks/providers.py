@@ -8,6 +8,7 @@ from kanban.modules.tasks.application import (
     DetachTask,
     EditTask,
     GetTask,
+    ListLabels,
     MoveTask,
     MyTasks,
     PlanTask,
@@ -23,6 +24,7 @@ def provider() -> Provider:
     for cls in (
         BoardTasks,
         GetTask,
+        ListLabels,
         CreateTask,
         EditTask,
         DeleteTask,
