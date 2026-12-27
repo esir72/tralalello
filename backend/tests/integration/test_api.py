@@ -59,6 +59,27 @@ async def test_workspace() -> None:
         assert (await a.delete(members + "/" + bob)).status_code == 200
         assert (await b.get(members)).status_code == 403
         assert (await a.post(members, json=invite)).status_code == 200
+        links = url + "/invite-links"
+        assert (await b.post(links)).status_code == 403
+        assert (await b.get(links)).status_code == 403
+        first = (await a.post(links)).json()
+        lid = first["link"]["id"]
+        assert (await a.get(links)).json() == [first["link"]]
+        assert (await b.delete(links + "/" + lid)).status_code == 403
+        assert (await a.delete(links + "/" + lid)).status_code == 204
+        assert (await b.post("invites/accept", json={"code": first["code"]})).status_code == 409
+        assert (await a.delete(members + "/" + bob)).status_code == 200
+        code = {"code": (await a.post(links)).json()["code"]}
+        assert (await a.post("invites/accept", json=code)).json() == bid
+        assert (await b.post("invites/preview", json=code)).json() == {
+            "title": "Sprint",
+            "member": False,
+        }
+        assert (await b.get(members)).status_code == 403
+        assert (await b.post("invites/accept", json=code)).json() == bid
+        assert (await b.post("invites/accept", json=code)).status_code == 409
+        assert (await b.post(links)).status_code == 403
+        assert (await a.get(links)).json() == []
         cols = url + "/columns"
         defaults = (await b.get(cols)).json()
         assert [(c["title"], c["completed"]) for c in defaults] == [

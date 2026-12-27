@@ -513,6 +513,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/invite-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Links */
+    get: operations["list_links_api_v1_boards__bid__invite_links_get"];
+    put?: never;
+    /**
+     * Create Link
+     * @description Issue a one-use invitation valid for seven days. The code is shown only once.
+     */
+    post: operations["create_link_api_v1_boards__bid__invite_links_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/boards/{bid}/invite-links/{lid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke Link */
+    delete: operations["revoke_link_api_v1_boards__bid__invite_links__lid__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preview Link */
+    post: operations["preview_link_api_v1_invites_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept Link
+     * @description Join as a member. Opening as an existing member preserves the invitation.
+     */
+    post: operations["accept_link_api_v1_invites_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -668,6 +743,12 @@ export interface components {
        */
       created: string;
     };
+    /** CreatedLink */
+    CreatedLink: {
+      link: components["schemas"]["InviteLink"];
+      /** Code */
+      code: string;
+    };
     /** Credentials */
     Credentials: {
       /**
@@ -709,6 +790,18 @@ export interface components {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
+    /** Invitation */
+    Invitation: {
+      /** Title */
+      title: string;
+      /** Member */
+      member: boolean;
+    };
+    /** InviteCode */
+    InviteCode: {
+      /** Code */
+      code: string;
+    };
     /** InviteData */
     InviteData: {
       /**
@@ -716,6 +809,19 @@ export interface components {
        * Format: email
        */
       email: string;
+    };
+    /** InviteLink */
+    InviteLink: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Expires
+       * Format: date-time
+       */
+      expires: string;
     };
     /**
      * Kind
@@ -2285,6 +2391,164 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_links_api_v1_boards__bid__invite_links_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteLink"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_link_api_v1_boards__bid__invite_links_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CreatedLink"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_link_api_v1_boards__bid__invite_links__lid__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+        lid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_link_api_v1_invites_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Invitation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  accept_link_api_v1_invites_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
         };
       };
       /** @description Validation Error */
