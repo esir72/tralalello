@@ -36,7 +36,7 @@ class SqlTasksStore:
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
  SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
  v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name,
- (SELECT count(*) FROM attachments a WHERE a.task_id=t.id)
+ (SELECT count(*) FROM attachments a WHERE a.task_id=t.id), t.label_colors
  FROM tasks t
  LEFT JOIN users u ON u.id=t.assignee AND (u.id=:uid OR EXISTS(
  SELECT FROM visible vv JOIN board_members bm USING(board_id)
@@ -73,6 +73,7 @@ class SqlTasksStore:
                     row[14],
                     row[15],
                     row[16],
+                    row[17],
                 ),
             )
             if row[6]:
@@ -92,6 +93,24 @@ class SqlTasksStore:
     async def clear_due(self, tid: UUID) -> None:
         await self.db.execute(
             text("UPDATE tasks SET due=NULL,version=version+1 WHERE id=:tid AND due IS NOT NULL"),
+            dict(tid=tid),
+        )
+
+    async def labels(self, uid: UUID, bid: UUID | None) -> dict[str, str | None]:
+        rows = await self.db.execute(
+            text("""SELECT name,color FROM label_catalog
+ WHERE board_id=:bid OR (CAST(:bid AS uuid) IS NULL AND user_id=:uid) ORDER BY name"""),
+            dict(uid=uid, bid=bid),
+        )
+        return {r.name: r.color for r in rows}
+
+    async def _remember_labels(self, tid: UUID) -> None:
+        await self.db.execute(
+            text("""INSERT INTO label_catalog(board_id,user_id,name,color)
+ SELECT p.board_id,CASE WHEN p.board_id IS NULL THEN t.creator_id END,l.name,t.label_colors->>l.name
+ FROM tasks t LEFT JOIN placements p ON p.task_id=t.id
+ CROSS JOIN LATERAL unnest(t.labels) l(name) WHERE t.id=:tid
+ ORDER BY p.board_id,l.name ON CONFLICT DO NOTHING"""),
             dict(tid=tid),
         )
 
@@ -116,6 +135,8 @@ class SqlTasksStore:
         if not result:
             raise Conflict
 
+        await self._remember_labels(tid)
+
     async def edit(
         self,
         tid: UUID,
@@ -129,6 +150,9 @@ class SqlTasksStore:
             result = await self.db.scalar(
                 text("""WITH props AS (SELECT CAST(:attrs AS jsonb) val)
  UPDATE tasks SET priority=val->>'priority',due=(val->>'due')::date,
+ label_colors=coalesce((SELECT jsonb_object_agg(k,v) FROM jsonb_each_text(
+ tasks.label_colors || coalesce(val->'label_colors','{}'::jsonb)) e(k,v)
+ WHERE (val->'labels') ? k),'{}'::jsonb),
  labels=ARRAY(SELECT jsonb_array_elements_text(val->'labels')),checklist=val->'checklist',
  assigned_by=CASE WHEN val->>'assignee'='keep' THEN assigned_by
  WHEN val->>'assignee' IN ('',CAST(CAST(:uid AS uuid) AS text)) THEN NULL
@@ -150,6 +174,9 @@ class SqlTasksStore:
             dict(tid=tid, title=title, body=description, v=version),
         ):
             raise Conflict
+
+        if properties:
+            await self._remember_labels(tid)
 
     async def remove(self, tid: UUID) -> None:
         await self.db.execute(text("DELETE FROM tasks WHERE id=:tid"), dict(tid=tid))

@@ -126,7 +126,14 @@ async def test_workspace() -> None:
                 due="2027-01-03", priority="high", checklist=[], labels=["idea"], assignee="keep"
             ),
         )
+        assert (await b.get("labels", params={"bid": second})).status_code == 403
+        plan["fields"]["label_colors"] = {"idea": "bad"}
+        assert (await a.patch(idea_url, json=plan)).status_code == 422
+        plan["fields"]["label_colors"] = {"idea": "#118866"}
         assert (await a.patch(idea_url, json=plan)).is_success
+        assert (await b.get("labels", params={"bid": bid})).json() == {"idea": "#118866"}
+        assert (await a.get("labels")).json() == {}
+        del plan["fields"]["label_colors"]
         assert (await a.patch(path, json=dict(cid=backlog, version=2))).is_success
         parked = (await a.get(idea_url)).json()
         assert parked["due"] is None and parked["version"] == 3 and parked["labels"] == ["idea"]
@@ -140,6 +147,7 @@ async def test_workspace() -> None:
         assert (await b.post(path + "/plan", json=plan)).is_success
         planned = (await a.get(idea_url)).json()
         assert planned["placements"][0]["column_id"] == c1
+        assert planned["label_colors"] == {"idea": "#118866"}
         assert planned["priority"] == "high" and planned["due"] == "2027-01-03"
         files_url = idea_url + "/attachments"
         payload = {"file": ("план.txt", b"draft")}

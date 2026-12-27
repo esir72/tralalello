@@ -1160,3 +1160,48 @@ input[type="radio"]:focus-visible {
   max-height: calc(96dvh - 72px);
   border-radius: 10px;
 }
+
+button.label {
+  display: inline-flex;
+  padding: 5px 8px;
+}
+button.label .lucide {
+  width: 14px;
+  height: 14px;
+}
+.label-picker .label-option {
+  padding: 2px;
+  justify-content: flex-start;
+}
+.label-option .label {
+  padding: 7px 10px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  padding: 3px;
+}
+.swatches > * {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 34px;
+  border-radius: 7px;
+}
+.swatches > label {
+  border: 1px solid var(--color-line);
+}
+.swatches input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.swatches button[aria-pressed="true"],
+.swatches label:focus-within {
+  outline: 2px solid var(--color-ocean);
+  outline-offset: 2px;
+}

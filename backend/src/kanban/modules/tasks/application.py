@@ -9,6 +9,7 @@ from kanban.shared.uow import UnitOfWork
 
 
 class TasksStore(Protocol):
+    async def labels(self, uid: UUID, bid: UUID | None) -> dict[str, str | None]: ...
     async def board(self, bid: UUID, uid: UUID) -> None: ...
     async def read(
         self,
@@ -178,3 +179,10 @@ class MyTasks(Action):
         self,
     ) -> list[Task]:
         return await self.store.read(self.uid, mine=True)
+
+
+class ListLabels(Action):
+    async def execute(self, bid: UUID | None) -> dict[str, str | None]:
+        if bid is not None:
+            await self.store.board(bid, self.uid)
+        return await self.store.labels(self.uid, bid)

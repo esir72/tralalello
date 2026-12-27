@@ -2,7 +2,8 @@ import { byPriority, priorityProps } from "../features/priority";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Model } from "../shared/api";
-import { Labels, Meta } from "../features/properties";
+import { Labels } from "../features/labels";
+import { Meta } from "../features/properties";
 import { Problem } from "../shared/ui";
 export function Mine({ boards }: { boards: Model["Board"][] }) {
   const {

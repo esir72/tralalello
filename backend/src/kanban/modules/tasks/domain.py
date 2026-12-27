@@ -29,6 +29,7 @@ class Task:
     assignee: UUID | None
     assigned_name: str | None
     attachment_count: int
+    label_colors: dict[str, str]
 
 
 class TaskAccessPolicy:

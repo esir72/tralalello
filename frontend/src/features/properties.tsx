@@ -1,3 +1,4 @@
+import { LabelPicker } from "./labels";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
@@ -62,12 +63,7 @@ export function Properties({ task, bid }: Draft) {
             ))}
         </select>
       </label>
-      <Field
-        name="labels"
-        label="Метки через запятую"
-        defaultValue={task?.labels.join(", ")}
-        placeholder="Дизайн, Интерфейс"
-      />
+      <LabelPicker task={task} bid={bid} />
       <div className="grid gap-2">
         {items.map((item, i) => (
           <div className="row" key={i}>
@@ -118,81 +114,19 @@ export function Properties({ task, bid }: Draft) {
   );
 }
 export function fields(form: FormData): Model["Properties"] {
+  const selected: { name: string; color: string }[] = JSON.parse(
+    String(form.get("labels")),
+  );
   return {
     assignee: String(form.get("assignee")),
     priority: form.get("priority") as Model["Properties"]["priority"],
     due: String(form.get("due")) || null,
-    labels: String(form.get("labels"))
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean),
+    labels: selected.map((item) => item.name),
+    label_colors: Object.fromEntries(
+      selected.map((item) => [item.name, item.color]),
+    ),
     checklist: JSON.parse(String(form.get("items"))),
   };
-}
-const labelColors = [
-  "#579dff",
-  "#f5b84b",
-  "#45c6df",
-  "#e996ba",
-  "#55c594",
-  "#ff9958",
-  "#a58aec",
-  "#f27779",
-  "#84c85a",
-  "#8aacc9",
-  "#e47fc6",
-];
-
-function labelColor(name: string) {
-  let hash = 0;
-  for (const char of name.toLowerCase())
-    hash = (hash * 29 + char.charCodeAt(0)) >>> 0;
-  return labelColors[hash % labelColors.length]!;
-}
-
-export function Labels({
-  task,
-  compact,
-  toggle,
-}: {
-  task: Model["Task"];
-  compact?: boolean;
-  toggle?: () => void;
-}) {
-  if (!task.labels.length) return null;
-  return (
-    <div className={toggle ? "card-labels" : "row flex-wrap"}>
-      {task.labels.map((label, i) => {
-        const color = labelColor(label);
-        return toggle ? (
-          <button
-            type="button"
-            className="label-toggle"
-            key={i}
-            title={label}
-            aria-label={
-              label +
-              " — " +
-              (compact ? "показать названия меток" : "скрыть названия меток")
-            }
-            aria-pressed={!compact}
-            onClick={toggle}
-          >
-            <span
-              className={compact ? "label-strip" : "label"}
-              style={{ backgroundColor: color }}
-            >
-              {compact ? null : label}
-            </span>
-          </button>
-        ) : (
-          <span className="label" style={{ backgroundColor: color }} key={i}>
-            {label}
-          </span>
-        );
-      })}
-    </div>
-  );
 }
 export function Meta({ task: t }: { task: Model["Task"] }) {
   return (

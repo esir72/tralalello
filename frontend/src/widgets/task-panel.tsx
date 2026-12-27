@@ -141,7 +141,10 @@ function Details({
           ) : (
             <small>Сначала добавьте рабочую колонку на доске.</small>
           ))}
-        <TaskFields task={task} />
+        <TaskFields
+          task={task}
+          bid={board?.bid ?? task.placements[0]?.board_id}
+        />
         <Problem error={update.error} />
         <div className="row flex-wrap">
           <Button className="primary" type="submit" disabled={update.isPending}>
