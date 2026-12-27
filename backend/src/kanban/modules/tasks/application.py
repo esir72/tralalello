@@ -1,7 +1,7 @@
 from typing import Protocol
 from uuid import UUID
 
-from kanban.modules.identity.domain import User
+from kanban.modules.identity.domain import Conflict, User
 from kanban.modules.notifications.application import Notifications
 from kanban.modules.tasks.domain import Task, TaskAccessPolicy
 from kanban.shared.uow import UnitOfWork
@@ -21,6 +21,8 @@ class TasksStore(Protocol):
         mine: bool = False,
     ) -> list[Task]: ...
     async def get(self, uid: UUID, tid: UUID) -> Task | None: ...
+    async def backlog_id(self, bid: UUID) -> UUID | None: ...
+    async def clear_due(self, tid: UUID) -> None: ...
     async def create(self, uid: UUID, title: str) -> UUID: ...
     async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None: ...
     async def edit(
@@ -45,6 +47,18 @@ class Action:
         self.uow = uow
         self.uid = user.id
         self.notices = notices
+
+    async def clear_backlog_due(self, task: Task, bid: UUID, cid: UUID) -> None:
+        if task.due is not None and await self.store.backlog_id(bid) == cid:
+            await self.store.clear_due(task.id)
+            await self.notices.edited(task.id, task.assignee, task.due)
+
+    async def save_details(
+        self, before: Task, title: str, description: str, version: int, properties: str | None
+    ) -> None:
+        await self.store.edit(before.id, title, description, version, properties, self.uid)
+        if properties:
+            await self.notices.edited(before.id, before.assignee, before.due)
 
 
 class BoardTasks(Action):
@@ -73,9 +87,7 @@ class EditTask(Action):
     ) -> None:
         async with self.uow.transaction():
             before = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
-            await self.store.edit(tid, title, description, version, properties, self.uid)
-            if properties:
-                await self.notices.edited(tid, before.assignee, before.due)
+            await self.save_details(before, title, description, version, properties)
 
 
 class DeleteTask(Action):
@@ -89,8 +101,9 @@ class AttachTask(Action):
     async def execute(self, tid: UUID, bid: UUID, cid: UUID) -> None:
         async with self.uow.transaction():
             await self.store.board(bid, self.uid)
-            TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            task = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
             await self.store.attach(tid, bid, cid)
+            await self.clear_backlog_due(task, bid, cid)
 
 
 class DetachTask(Action):
@@ -110,7 +123,35 @@ class MoveTask(Action):
             task = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
             await self.store.move(tid, bid, cid, version, before)
             if any(p.board_id == bid and p.column_id != cid for p in task.placements):
+                await self.clear_backlog_due(task, bid, cid)
                 await self.notices.moved(tid, bid, cid)
+
+
+class PlanTask(Action):
+    async def execute(
+        self,
+        tid: UUID,
+        bid: UUID,
+        cid: UUID,
+        placement_version: int,
+        title: str,
+        description: str,
+        version: int,
+        properties: str,
+    ) -> None:
+        async with self.uow.transaction():
+            await self.store.board(bid, self.uid)
+            task = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
+            backlog = await self.store.backlog_id(bid)
+            if (
+                not backlog
+                or cid == backlog
+                or not any(p.board_id == bid and p.column_id == backlog for p in task.placements)
+            ):
+                raise Conflict
+            await self.store.move(tid, bid, cid, placement_version, None)
+            await self.save_details(task, title, description, version, properties)
+            await self.notices.moved(tid, bid, cid)
 
 
 class SearchTasks(Action):

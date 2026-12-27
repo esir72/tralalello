@@ -18,7 +18,12 @@ import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import { TaskPanel } from "./task-panel";
 import { AlignLeft, Layers } from "lucide-react";
-import { Lane, DragBoard, DraggableCard } from "../features/drag";
+import {
+  Lane,
+  DragBoard,
+  DraggableCard,
+  BacklogTarget,
+} from "../features/drag";
 type Column = Model["Column"];
 const palette = [
   "#5883a5",
@@ -125,7 +130,7 @@ export function Kanban({ bid }: { bid: string }) {
 
   if (isLoading) return <p>Загрузка…</p>;
   return (
-    <>
+    <DragBoard bid={bid} cols={columns} all={all}>
       <Problem error={error ?? change.error} />
       <Problem error={cards.error} />
       <div
@@ -147,13 +152,10 @@ export function Kanban({ bid }: { bid: string }) {
             <List />
             Список
           </Button>
-          <Button
-            aria-pressed={planning}
-            onClick={() => filter("view", "backlog")}
-          >
-            <Archive />
-            Бэклог
-          </Button>
+          <BacklogTarget
+            selected={planning}
+            open={() => filter("view", "backlog")}
+          />
         </div>
         <Button
           className="board-tool"
@@ -281,144 +283,148 @@ export function Kanban({ bid }: { bid: string }) {
           tasks={tasks}
         />
       ) : (
-        <DragBoard bid={bid} cols={columns} all={all}>
-          <div className="lanes">
-            {cols.map((c, i) => (
-              <Lane key={c.id} id={c.id}>
-                <div className="row lanehead">
-                  <ColumnSwitcher
-                    columns={cols}
-                    index={i}
-                    count={tasks(c.id).length}
-                    create={() => edit("new")}
-                  />
-                  <div className="row lane-title">
-                    {c.completed ? (
-                      <CheckCircle2 color={c.color} />
-                    ) : (
-                      <span
-                        className="statusdot"
-                        style={{ borderColor: c.color }}
-                      />
-                    )}
-                    <h2 className="grow">{c.title}</h2>
-                    <small>{tasks(c.id).length}</small>
-                  </div>
-                  <Button
-                    aria-label={"Добавить в " + c.title}
-                    onClick={() => add(c.id)}
-                  >
-                    <Plus />
-                  </Button>
-                  <Menu
-                    title={"Колонка " + c.title}
-                    items={{
-                      Изменить: () => edit(c),
-                      ...(i > 0
-                        ? { "Сдвинуть влево": () => shift(i, i - 1) }
-                        : {}),
-                      ...(i < cols.length - 1
-                        ? { "Сдвинуть вправо": () => shift(i, i + 1) }
-                        : {}),
-                      Удалить: () => {
-                        if (confirm("Удалить пустую колонку?"))
-                          change.mutate(() =>
-                            api.DELETE("/api/v1/boards/{bid}/columns/{cid}", {
-                              params: { path: { bid, cid: c.id } },
-                            }),
-                          );
-                      },
-                    }}
-                  />
-                </div>
-                <div className="cards">
-                  {tasks(c.id).map((t) => (
-                    <DraggableCard key={t.id} id={t.id}>
-                      <Link
-                        className="card"
-                        {...priorityProps(t.priority)}
-                        to={
-                          "?" +
-                          new URLSearchParams([
-                            ...search,
-                            ["task", t.id],
-                          ]).toString()
-                        }
-                      >
-                        <Labels task={t} />
-                        <strong>{t.title}</strong>
-                        {t.description && (
-                          <p className="line-clamp-2 text-muted">
-                            {t.description}
-                          </p>
-                        )}
-                        <div className="row flex-wrap">
-                          <small>#{t.number}</small>
-                          <Meta task={t} />
-                          {t.description && <AlignLeft />}
-                          {t.placements.length > 1 && (
-                            <span className="row ml-auto">
-                              <Layers />
-                              {t.placements.length}
-                            </span>
-                          )}
-                        </div>
-                      </Link>
-                    </DraggableCard>
-                  ))}
-                  {adding === c.id ? (
-                    <form
-                      className="quick"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        create.mutate({
-                          title: String(
-                            new FormData(e.currentTarget).get("title"),
-                          ),
-                          cid: c.id,
-                        });
-                      }}
-                    >
-                      <input
-                        autoFocus
-                        aria-label="Название задачи"
-                        name="title"
-                        placeholder="Что нужно сделать?"
-                        required
-                        maxLength={250}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") add("");
-                        }}
-                      />
-                      <Problem error={create.error} />
-                      <div className="row">
-                        <Button
-                          className="primary"
-                          type="submit"
-                          disabled={create.isPending}
-                        >
-                          Добавить
-                        </Button>
-                        <Button onClick={() => add("")}>Отмена</Button>
-                      </div>
-                    </form>
+        <div className="lanes">
+          {cols.map((c, i) => (
+            <Lane key={c.id} id={c.id}>
+              <div className="row lanehead">
+                <ColumnSwitcher
+                  columns={cols}
+                  index={i}
+                  count={tasks(c.id).length}
+                  create={() => edit("new")}
+                />
+                <div className="row lane-title">
+                  {c.completed ? (
+                    <CheckCircle2 color={c.color} />
                   ) : (
-                    <Button className="newtask" onClick={() => add(c.id)}>
-                      <Plus />
-                      Добавить задачу
-                    </Button>
+                    <span
+                      className="statusdot"
+                      style={{ borderColor: c.color }}
+                    />
                   )}
+                  <h2 className="grow">{c.title}</h2>
+                  <small>{tasks(c.id).length}</small>
                 </div>
-              </Lane>
-            ))}
-            <Button className="addlane" onClick={() => edit("new")}>
-              <Plus />
-              Добавить колонку
-            </Button>
-          </div>
-        </DragBoard>
+                <Button
+                  aria-label={"Добавить в " + c.title}
+                  onClick={() => add(c.id)}
+                >
+                  <Plus />
+                </Button>
+                <Menu
+                  title={"Колонка " + c.title}
+                  items={{
+                    Изменить: () => edit(c),
+                    ...(i > 0
+                      ? { "Сдвинуть влево": () => shift(i, i - 1) }
+                      : {}),
+                    ...(i < cols.length - 1
+                      ? { "Сдвинуть вправо": () => shift(i, i + 1) }
+                      : {}),
+                    Удалить: () => {
+                      if (confirm("Удалить пустую колонку?"))
+                        change.mutate(() =>
+                          api.DELETE("/api/v1/boards/{bid}/columns/{cid}", {
+                            params: { path: { bid, cid: c.id } },
+                          }),
+                        );
+                    },
+                  }}
+                />
+              </div>
+              <div className="cards">
+                {tasks(c.id).map((t) => (
+                  <DraggableCard key={t.id} id={t.id}>
+                    <Link
+                      className="card"
+                      {...priorityProps(t.priority)}
+                      to={
+                        "?" +
+                        new URLSearchParams([
+                          ...search,
+                          ["task", t.id],
+                        ]).toString()
+                      }
+                    >
+                      <Labels task={t} />
+                      <strong>{t.title}</strong>
+                      {t.description && (
+                        <p className="line-clamp-2 text-muted">
+                          {t.description}
+                        </p>
+                      )}
+                      <div className="row flex-wrap">
+                        <small>#{t.number}</small>
+                        <Meta task={t} />
+                        {t.description && <AlignLeft />}
+                        {t.placements.length > 1 && (
+                          <span className="row ml-auto">
+                            <Layers />
+                            {t.placements.length}
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  </DraggableCard>
+                ))}
+                {adding === c.id ? (
+                  <form
+                    className="quick"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      create.mutate({
+                        title: String(
+                          new FormData(e.currentTarget).get("title"),
+                        ),
+                        cid: c.id,
+                      });
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      aria-label="Название задачи"
+                      name="title"
+                      placeholder="Что нужно сделать?"
+                      required
+                      maxLength={250}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") add("");
+                      }}
+                    />
+                    <Problem error={create.error} />
+                    <div className="row">
+                      <Button
+                        className="primary"
+                        type="submit"
+                        disabled={create.isPending}
+                      >
+                        Добавить
+                      </Button>
+                      <Button onClick={() => add("")}>Отмена</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <Button className="newtask" onClick={() => add(c.id)}>
+                    <Plus />
+                    Добавить задачу
+                  </Button>
+                )}
+              </div>
+            </Lane>
+          ))}
+          <Button className="addlane" onClick={() => edit("new")}>
+            <Plus />
+            Добавить колонку
+          </Button>
+        </div>
       )}
-      {tid && <TaskPanel tid={tid} close={() => filter("task", "")} />}
+      {tid && (
+        <TaskPanel
+          tid={tid}
+          board={{ bid, columns }}
+          close={() => filter("task", "")}
+        />
+      )}
       {editing && (
         <Dialog
           title={column ? "Изменить колонку" : "Новая колонка"}
@@ -486,6 +492,6 @@ export function Kanban({ bid }: { bid: string }) {
           </form>
         </Dialog>
       )}
-    </>
+    </DragBoard>
   );
 }

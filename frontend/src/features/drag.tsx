@@ -6,14 +6,16 @@ import {
   useSensor,
   useSensors,
   useDroppable,
+  useDndContext,
   useDraggable,
   pointerWithin,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useState, type ReactNode } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Archive } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { api, cache, type Model } from "../shared/api";
+import { ensureBacklog } from "./backlog";
 import { Problem } from "../shared/ui";
 
 type Task = Model["Task"];
@@ -29,6 +31,7 @@ function DragItem({
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id,
+    data: { kind: lane ? "column" : "task" },
   });
   const { setNodeRef: drop, isOver } = useDroppable({ id });
   const drag = { ...attributes, ...listeners };
@@ -82,6 +85,37 @@ export function DraggableCard({
   );
 }
 
+const backlogTarget = "backlog-drop";
+
+export function BacklogTarget({
+  selected,
+  open,
+}: {
+  selected: boolean;
+  open: () => void;
+}) {
+  const { active } = useDndContext();
+  const dragging = active?.data.current?.kind === "task";
+  const { setNodeRef, isOver } = useDroppable({
+    id: backlogTarget,
+    disabled: !dragging,
+  });
+  return (
+    <button
+      type="button"
+      className="btn backlog-target"
+      ref={setNodeRef}
+      data-dragging={dragging}
+      data-over={isOver}
+      aria-pressed={selected}
+      onClick={open}
+    >
+      <Archive />
+      Бэклог
+    </button>
+  );
+}
+
 export function DragBoard({
   bid,
   cols,
@@ -93,6 +127,7 @@ export function DragBoard({
   all: Task[];
   children: ReactNode;
 }) {
+  const [overBacklog, hoverBacklog] = useState(false);
   const [preview, show] = useState<Task | Column>();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -106,6 +141,17 @@ export function DragBoard({
     mutationFn: async ({ active, over }: DragEndEvent) => {
       if (!over || active.id === over.id) return;
       const i = cols.findIndex((c) => c.id === active.id);
+      if (over.id === backlogTarget) {
+        const task = all.find((t) => t.id === active.id);
+        if (!task) return;
+        const cid =
+          cols.find((c) => c.backlog)?.id ?? (await ensureBacklog(bid));
+        await api.PATCH("/api/v1/tasks/{tid}/placements/{bid}", {
+          params: { path: { tid: task.id, bid } },
+          body: { cid, version: place(task).version },
+        });
+        return;
+      }
       const target = all.find((t) => t.id === over.id);
       const cid = target ? place(target).column_id : String(over.id);
       const j = cols.findIndex((c) => c.id === cid);
@@ -163,7 +209,10 @@ export function DragBoard({
       cache.setQueryData([...key, "columns"], previous.cols);
       cache.setQueryData([...key, "tasks"], previous.all);
     },
-    onSettled: () => cache.invalidateQueries({ queryKey: key }),
+    onSettled: (_, __, event) =>
+      event.over?.id === backlogTarget
+        ? cache.invalidateQueries()
+        : cache.invalidateQueries({ queryKey: key }),
   });
   return (
     <DndContext
@@ -174,9 +223,11 @@ export function DragBoard({
         const card = hits.find((hit) => all.some((t) => t.id === hit.id));
         return card ? [card] : hits;
       }}
-      onDragStart={({ active }) =>
-        show([...all, ...cols].find((x) => x.id === active.id))
-      }
+      onDragStart={({ active }) => {
+        hoverBacklog(false);
+        show([...all, ...cols].find((x) => x.id === active.id));
+      }}
+      onDragOver={({ over }) => hoverBacklog(over?.id === backlogTarget)}
       onDragCancel={() => show(undefined)}
       onDragEnd={(event) => {
         show(undefined);
@@ -185,13 +236,22 @@ export function DragBoard({
     >
       <Problem error={move.error} />
       {children}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay
+        dropAnimation={null}
+        style={{ pointerEvents: "none", opacity: overBacklog ? 1 : 0.85 }}
+      >
         {preview && (
           <div
             className="card shadow-lg rotate-2"
+            style={
+              overBacklog ? { translate: "0 calc(100% + 24px)" } : undefined
+            }
             data-priority={"priority" in preview ? preview.priority : undefined}
           >
             <strong>{preview.title}</strong>
+            {overBacklog && "due" in preview && preview.due && (
+              <small>При переносе в бэклог срок снимется на всех досках</small>
+            )}
           </div>
         )}
       </DragOverlay>

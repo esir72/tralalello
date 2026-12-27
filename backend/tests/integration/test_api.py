@@ -92,7 +92,32 @@ async def test_workspace() -> None:
         assert (await b.delete(cols + "/" + backlog)).status_code == 409
         path = f"tasks/{idea}/placements/{bid}"
         assert (await b.patch(path, json=dict(cid=c1, version=1))).is_success
+        idea_url = f"tasks/{idea}"
+        plan = dict(
+            cid=c1,
+            version=1,
+            placement_version=3,
+            title="Idea",
+            description="details",
+            fields=dict(
+                due="2027-01-03", priority="high", checklist=[], labels=["idea"], assignee="keep"
+            ),
+        )
+        assert (await a.patch(idea_url, json=plan)).is_success
         assert (await a.patch(path, json=dict(cid=backlog, version=2))).is_success
+        parked = (await a.get(idea_url)).json()
+        assert parked["due"] is None and parked["version"] == 3 and parked["labels"] == ["idea"]
+        assert (await b.post(path + "/plan", json=plan)).status_code == 409
+        assert (await b.get(idea_url)).json() == parked
+        plan.update(version=3)
+        assert (
+            await b.post(path + "/plan", json=dict(plan, placement_version=2))
+        ).status_code == 409
+        assert (await b.post(path + "/plan", json=dict(plan, cid=c3))).status_code == 409
+        assert (await b.post(path + "/plan", json=plan)).is_success
+        planned = (await a.get(idea_url)).json()
+        assert planned["placements"][0]["column_id"] == c1
+        assert planned["priority"] == "high" and planned["due"] == "2027-01-03"
         assert (await a.delete("tasks/" + idea)).is_success
         tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
         task = f"tasks/{tid}"

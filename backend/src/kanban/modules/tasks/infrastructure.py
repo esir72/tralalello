@@ -79,6 +79,18 @@ class SqlTasksStore:
         await self.db.execute(text("SELECT id FROM tasks WHERE id=:tid FOR UPDATE"), dict(tid=tid))
         return next(iter(await self.read(uid, tid=tid)), None)
 
+    async def backlog_id(self, bid: UUID) -> UUID | None:
+        result: UUID | None = await self.db.scalar(
+            text("SELECT id FROM columns WHERE board_id=:bid AND backlog"), dict(bid=bid)
+        )
+        return result
+
+    async def clear_due(self, tid: UUID) -> None:
+        await self.db.execute(
+            text("UPDATE tasks SET due=NULL,version=version+1 WHERE id=:tid AND due IS NOT NULL"),
+            dict(tid=tid),
+        )
+
     async def create(self, uid: UUID, title: str) -> UUID:
         value: UUID = (
             await self.db.execute(
