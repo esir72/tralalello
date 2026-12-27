@@ -73,11 +73,17 @@ class GetTask(Action):
 
 
 class CreateTask(Action):
-    async def execute(self, bid: UUID, title: str, cid: UUID) -> UUID:
+    async def execute(
+        self, bid: UUID, title: str, cid: UUID, description: str = "", properties: str | None = None
+    ) -> UUID:
         async with self.uow.transaction():
             await self.store.board(bid, self.uid)
             tid = await self.store.create(self.uid, title)
             await self.store.attach(tid, bid, cid)
+            if description or properties:
+                await self.store.edit(tid, title, description, 1, properties, self.uid)
+                if properties:
+                    await self.notices.edited(tid, None, None)
             return tid
 
 

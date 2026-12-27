@@ -677,6 +677,12 @@ export interface components {
        * Format: uuid
        */
       cid: string;
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      fields?: components["schemas"]["Properties"] | null;
     };
     /** Notice */
     Notice: {

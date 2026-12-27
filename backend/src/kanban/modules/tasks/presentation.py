@@ -27,10 +27,6 @@ class Title(BaseModel):
     title: str = Field(min_length=1, max_length=250)
 
 
-class NewTask(Title):
-    cid: UUID
-
-
 class CheckItem(BaseModel):
     text: str = Field(min_length=1, max_length=200)
     done: bool
@@ -42,6 +38,12 @@ class Properties(BaseModel):
     labels: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=8)
     checklist: list[CheckItem] = Field(max_length=60)
     assignee: UUID | Literal["keep", ""]
+
+
+class NewTask(Title):
+    cid: UUID
+    description: str = Field(default="", max_length=10000)
+    fields: Properties | None = None
 
 
 class EditData(Title):
@@ -87,7 +89,13 @@ async def get_task(action: FromDishka[GetTask], tid: UUID) -> Task:
 
 @router.post("/boards/{bid}/tasks")
 async def create_task(action: FromDishka[CreateTask], bid: UUID, data: NewTask) -> UUID:
-    return await action.execute(bid, data.title, data.cid)
+    return await action.execute(
+        bid,
+        data.title,
+        data.cid,
+        data.description,
+        data.fields.model_dump_json() if data.fields else None,
+    )
 
 
 @router.patch("/tasks/{tid}")

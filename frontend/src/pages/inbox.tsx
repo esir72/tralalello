@@ -34,9 +34,9 @@ export function Inbox() {
   const tid = search.get("task");
   const add = useMutation({
     mutationFn: async (title: string) => {
-      await api.POST("/api/v1/inbox", { body: { title } });
+      const { data } = await api.POST("/api/v1/inbox", { body: { title } });
       set((current) => (current === title ? "" : current));
-      field.current?.focus();
+      if (data) params({ task: data });
       await cache.invalidateQueries({ queryKey: ["inbox"] });
     },
   });
