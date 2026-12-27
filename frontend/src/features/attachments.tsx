@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Paperclip, Download, X, Trash2 } from "lucide-react";
@@ -124,7 +125,12 @@ export function Attachments({ task }: { task: Model["Task"] }) {
     queryFn: async () =>
       (await api.GET(path, { params: { path: { tid } } })).data!,
   });
-  const refresh = () => cache.invalidateQueries({ queryKey });
+  const refresh = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey: ["task", tid] }),
+      cache.invalidateQueries({ queryKey: ["board"] }),
+      cache.invalidateQueries({ queryKey: ["mine"] }),
+    ]);
   const add = useMutation({
     mutationFn: async (files: File[]) => {
       for (const f of files) {
@@ -152,15 +158,10 @@ export function Attachments({ task }: { task: Model["Task"] }) {
       <strong>Вложения{data.length ? " · " + data.length : ""}</strong>
       {data.map((f) => (
         <div key={f.id} className="row">
-          <a
-            className="row grow min-w-0 text-ocean"
-            href={"/api/v1/tasks/" + tid + "/attachments/" + f.id}
-            download={f.name}
-            title={f.name}
-          >
-            <Download className="shrink-0" />
-            <span className="truncate">{f.name}</span>
-          </a>
+          <AttachmentLink
+            file={f}
+            url={"/api/v1/tasks/" + tid + "/attachments/" + f.id}
+          />
           <small className="shrink-0">{size(f.size)}</small>
           {(uid === task.creator_id || uid === f.uploader) && (
             <Button
@@ -181,5 +182,98 @@ export function Attachments({ task }: { task: Model["Task"] }) {
       <FilePicker pick={(files) => add.mutate(files)} busy={add.isPending} />
       <Problem error={error ?? add.error ?? remove.error} />
     </section>
+  );
+}
+
+function AttachmentLink({
+  file,
+  url,
+}: {
+  file: Model["Attachment"];
+  url: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const preview = url + "/preview";
+  if (
+    failed ||
+    !/[.](png|apng|jpe?g|jfif|gif|webp|bmp|avif)$/i.test(file.name)
+  ) {
+    return (
+      <a
+        className="row grow min-w-0 text-ocean"
+        href={url}
+        download={file.name}
+        title={file.name}
+      >
+        <Download className="shrink-0" />
+        <span className="truncate">{file.name}</span>
+      </a>
+    );
+  }
+  return (
+    <>
+      <Dialog.Root>
+        <Dialog.Trigger
+          className="row min-w-0 grow text-ocean cursor-zoom-in"
+          aria-label={"Посмотреть " + file.name}
+          title={file.name}
+        >
+          <img
+            src={preview + "?thumbnail=true"}
+            alt=""
+            loading="lazy"
+            className="size-14 object-cover rounded-lg shrink-0 bg-mist"
+            onError={() => setFailed(true)}
+          />
+          <span className="truncate">{file.name}</span>
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/85" />
+          <Dialog.Content
+            className="picture-viewer"
+            aria-describedby={undefined}
+          >
+            <div className="row">
+              <Dialog.Title className="truncate grow" title={file.name}>
+                {file.name}
+              </Dialog.Title>
+              <a
+                href={url}
+                download={file.name}
+                className="btn"
+                aria-label="Скачать оригинал"
+                title="Скачать оригинал"
+              >
+                <Download />
+              </a>
+              <Dialog.Close className="btn" aria-label="Закрыть просмотр">
+                <X />
+              </Dialog.Close>
+            </div>
+            {unavailable ? (
+              <p role="alert">
+                Предпросмотр недоступен. Попробуйте скачать оригинал.
+              </p>
+            ) : (
+              <img
+                src={preview}
+                alt={file.name}
+                onError={() => setUnavailable(true)}
+              />
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <a
+        href={url}
+        className="btn text-ocean"
+        download={file.name}
+        aria-label={"Скачать " + file.name}
+        title="Скачать оригинал"
+      >
+        <Download />
+      </a>
+    </>
   );
 }

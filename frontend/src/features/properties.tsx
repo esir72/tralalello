@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
 import { Button, Field } from "../shared/ui";
-import { CalendarDays, ListChecks, X } from "lucide-react";
+import { CalendarDays, ListChecks, X, Paperclip } from "lucide-react";
 type Draft = { task?: Model["Task"]; bid?: string };
 export function usePeople({ task, bid }: Draft) {
   const boards = useQueries({
@@ -156,6 +156,16 @@ export function Meta({ task: t }: { task: Model["Task"] }) {
         <small className="row">
           <ListChecks />
           {t.checklist.filter((x) => x.done).length}/{t.checklist.length}
+        </small>
+      )}
+      {t.attachment_count > 0 && (
+        <small
+          className="row"
+          title={"Вложений: " + t.attachment_count}
+          aria-label={"Вложений: " + t.attachment_count}
+        >
+          <Paperclip aria-hidden="true" />
+          {t.attachment_count}
         </small>
       )}
       {t.assigned_name && (

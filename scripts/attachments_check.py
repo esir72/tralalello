@@ -24,7 +24,19 @@ with sync_playwright() as pw:
     path = api + "/boards/" + board
     title = "Добавить быстрый ввод идей"
     try:
-        page.goto(api.removesuffix("/api/v1") + "/boards/" + board)
+        board_url = api.removesuffix("/api/v1") + "/boards/" + board
+        peer = browser.new_page()
+        assert request.post(
+            path + "/members",
+            headers=headers,
+            data={"email": demo["users"][1]["email"]},
+        ).ok
+        assert peer.request.post(
+            api + "/auth/login", headers=headers, data=demo["users"][1]
+        ).ok
+        peer.goto(board_url)
+        expect(peer.locator(".lane").first).to_be_visible()
+        page.goto(board_url)
 
         page.locator(".newtask").first.click()
         page.locator(".sheet [name=title]").fill(title)
@@ -71,7 +83,39 @@ with sync_playwright() as pw:
         assert page.locator(".sheet").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         page.locator(".file-picker").scroll_into_view_if_needed()
         page.screenshot(path=local / "files.png")
-        print("Attachments OK")
+        clip = (
+            peer.locator(".card")
+            .filter(has_text=title)
+            .locator("small")
+            .filter(has=peer.locator(".lucide-paperclip"))
+        )
+        expect(clip).to_have_text("2")
+        picker.set_input_files(str(local.parent / "frontend/public/shark-640.png"))
+        expect(clip).to_have_text("3")
+        thumb = page.get_by_role("button", name="Посмотреть shark-640.png")
+        thumb.click()
+        large = page.locator(".picture-viewer img")
+        expect(large).to_have_js_property("naturalWidth", 640)
+        assert page.locator(".picture-viewer").evaluate(
+            "el=>el.scrollWidth<=el.clientWidth+1"
+        )
+        page.screenshot(path=local / "preview.png")
+        page.keyboard.press("Escape")
+        expect(large).to_have_count(0)
+        expect(thumb).to_be_visible()
+        peer.locator(".card").filter(has_text=title).click()
+        peer.get_by_role("button", name="Посмотреть shark-640.png").click()
+        expect(peer.locator(".picture-viewer img")).to_have_js_property(
+            "naturalWidth", 640
+        )
+        peer.get_by_label("Закрыть просмотр").click()
+        peer.keyboard.press("Escape")
+        for name in ("shark-640.png", "notes.bin", "план.txt"):
+            page.get_by_label("Удалить " + name).click()
+            expect(page.get_by_label("Удалить " + name)).to_have_count(0)
+        expect(clip).to_have_count(0)
+        expect(peer.locator(".card").filter(has_text=title)).to_be_visible()
+        print("Attachments and preview OK")
     finally:
         for t in request.get(path + "/tasks").json():
             if t["title"] == title:

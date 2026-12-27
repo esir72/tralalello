@@ -1095,3 +1095,36 @@ input[type="radio"]:focus-visible {
 .file-picker > * {
   pointer-events: none;
 }
+
+.picture-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  margin: auto;
+  width: min(94vw, 1440px);
+  height: fit-content;
+  max-height: 96dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  color: white;
+}
+.picture-viewer h2 {
+  color: inherit;
+  font-size: 1rem;
+}
+.picture-viewer .btn {
+  color: white;
+  background: #ffffff1a;
+  flex-shrink: 0;
+}
+.picture-viewer .btn:hover {
+  background: #ffffff33;
+}
+.picture-viewer img {
+  margin: auto;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(96dvh - 72px);
+  border-radius: 10px;
+}

@@ -98,3 +98,22 @@ class CollectFiles:
             await self.objects.remove(fid)
             async with self.uow.transaction():
                 await self.files.forget(fid)
+
+
+class UnsupportedImage(ApplicationError):
+    code = "unsupported_image"
+    message = "Предпросмотр недоступен. Скачайте оригинал."
+
+
+class ImageRenderer(Protocol):
+    async def render(self, data: bytes, edge: int) -> bytes: ...
+
+
+class PreviewImage:
+    def __init__(self, download: DownloadFile, renderer: ImageRenderer):
+        self.download = download
+        self.renderer = renderer
+
+    async def execute(self, tid: UUID, fid: UUID, thumbnail: bool) -> bytes:
+        _, data = await self.download.execute(tid, fid)
+        return await self.renderer.render(data, 160 if thumbnail else 2560)

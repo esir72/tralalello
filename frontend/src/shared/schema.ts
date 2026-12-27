@@ -237,6 +237,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/tasks/{tid}/attachments/{fid}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview
+     * @description Return a static WebP preview at up to 2560 px or a 160 px thumbnail.
+     */
+    get: operations["preview_api_v1_tasks__tid__attachments__fid__preview_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/tasks": {
     parameters: {
       query?: never;
@@ -895,6 +915,8 @@ export interface components {
       assignee: string | null;
       /** Assigned Name */
       assigned_name: string | null;
+      /** Attachment Count */
+      attachment_count: number;
     };
     /** TokenInfo */
     TokenInfo: {
@@ -1490,6 +1512,40 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_api_v1_tasks__tid__attachments__fid__preview_get: {
+    parameters: {
+      query?: {
+        thumbnail?: boolean;
+      };
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": unknown;
+        };
       };
       /** @description Validation Error */
       422: {

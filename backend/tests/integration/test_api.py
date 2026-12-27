@@ -1,8 +1,10 @@
 import os
+from io import BytesIO
 from secrets import token_hex
 
 import httpx
 import pytest
+from PIL import Image
 
 from kanban.bootstrap.config import Settings
 from kanban.main import create_app
@@ -127,7 +129,10 @@ async def test_workspace() -> None:
         url_file = files_url + "/" + fid
         assert (await a.get(files_url)).json()[0]["name"] == "план.txt"
         assert (await a.get(url_file)).content == b"draft"
+        assert (await a.get(url_file + "/preview")).status_code == 400
+        assert (await a.get(idea_url)).json()["attachment_count"] == 1
         assert (await a.delete(url_file)).status_code == 204
+        assert (await a.get(idea_url)).json()["attachment_count"] == 0
         assert (await b.get(url_file)).status_code == 403
         assert (await a.delete("tasks/" + idea)).is_success
         tid = (await a.post(cards, json=dict(title="API", cid=c1))).json()
@@ -159,6 +164,15 @@ async def test_workspace() -> None:
         private_files = f"tasks/{personal}/attachments"
         private_upload = await a.post(private_files, files=payload)
         private_url = private_files + "/" + private_upload.json()["id"]
+        buf = BytesIO()
+        Image.new("RGB", (640, 320)).save(buf, "PNG")
+        pic = await a.post(private_files, files={"file": ("test.png", buf.getvalue())})
+        image_url = private_files + "/" + pic.json()["id"] + "/preview"
+        assert (await b.get(image_url)).status_code == 403
+        for thumb, width in [(True, 160), (False, 640)]:
+            response = await a.get(image_url, params={"thumbnail": thumb})
+            assert response.headers["content-type"] == "image/webp"
+            assert Image.open(BytesIO(response.content)).size == (width, width // 2)
         assert (await b.get(private_files)).status_code == 403
         assert (await b.post(private_files, files=payload)).status_code == 403
         assert (await b.get(private_url)).status_code == 403
