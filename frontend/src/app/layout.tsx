@@ -1,5 +1,5 @@
 import { useNotifications } from "../features/notifications";
-import { SearchButton } from "../features/search";
+import { SearchButton, SearchProvider } from "../features/search";
 import { Tokens } from "../features/tokens";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
@@ -47,77 +47,79 @@ export function Layout({
     </>
   );
   return (
-    <div className="shell">
-      <aside className={small ? "narrow" : ""}>
-        <div className="row justify-between">
-          {!small && <Brand />}
-          <Button
-            aria-label={small ? "Развернуть меню" : "Свернуть меню"}
-            onClick={() => collapse(!small)}
-          >
-            <PanelLeft />
+    <SearchProvider>
+      <div className="shell">
+        <aside className={small ? "narrow" : ""}>
+          <div className="row justify-between">
+            {!small && <Brand />}
+            <Button
+              aria-label={small ? "Развернуть меню" : "Свернуть меню"}
+              onClick={() => collapse(!small)}
+            >
+              <PanelLeft />
+            </Button>
+          </div>
+          {small && bell(true)}
+          {!small && (
+            <>
+              <SearchButton />
+              {bell(false)}
+              {links}
+            </>
+          )}
+        </aside>
+        <div className="mobilebar">
+          <Button aria-label="Открыть меню" onClick={() => show(true)}>
+            <Menu />
           </Button>
+          <Brand />
+          <SearchButton />
+          {bell(true)}
         </div>
-        {small && bell(true)}
-        {!small && (
-          <>
-            <SearchButton />
-            {bell(false)}
-            {links}
-          </>
+        {panel}
+        {mobile && (
+          <Dialog title="Тралалелло" close={() => show(false)}>
+            <nav
+              key={location.key}
+              className="stack"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a,button")) show(false);
+              }}
+            >
+              {links}
+            </nav>
+          </Dialog>
         )}
-      </aside>
-      <div className="mobilebar">
-        <Button aria-label="Открыть меню" onClick={() => show(true)}>
-          <Menu />
-        </Button>
-        <Brand />
-        <SearchButton />
-        {bell(true)}
+        <main className="workspace">{children}</main>
+        {profile && (
+          <Dialog title="Настройки профиля" close={() => settings(false)}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                edit.mutate(String(new FormData(e.currentTarget).get("name")));
+              }}
+            >
+              <Field
+                label="Имя"
+                name="name"
+                required
+                maxLength={64}
+                defaultValue={user.name}
+              />
+              <small>{user.email}</small>
+              <Problem error={edit.error} />
+              <Button type="submit" className="primary">
+                Сохранить
+              </Button>
+              <Button onClick={logout}>
+                <LogOut />
+                Выйти
+              </Button>
+            </form>
+            <Tokens />
+          </Dialog>
+        )}
       </div>
-      {panel}
-      {mobile && (
-        <Dialog title="Тралалелло" close={() => show(false)}>
-          <nav
-            key={location.key}
-            className="stack"
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest("a,button")) show(false);
-            }}
-          >
-            {links}
-          </nav>
-        </Dialog>
-      )}
-      <main className="workspace">{children}</main>
-      {profile && (
-        <Dialog title="Настройки профиля" close={() => settings(false)}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              edit.mutate(String(new FormData(e.currentTarget).get("name")));
-            }}
-          >
-            <Field
-              label="Имя"
-              name="name"
-              required
-              maxLength={64}
-              defaultValue={user.name}
-            />
-            <small>{user.email}</small>
-            <Problem error={edit.error} />
-            <Button type="submit" className="primary">
-              Сохранить
-            </Button>
-            <Button onClick={logout}>
-              <LogOut />
-              Выйти
-            </Button>
-          </form>
-          <Tokens />
-        </Dialog>
-      )}
-    </div>
+    </SearchProvider>
   );
 }

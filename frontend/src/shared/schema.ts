@@ -340,7 +340,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Search Tasks */
+    /**
+     * Search Tasks
+     * @description Search visible tasks by text or exact task number (123, #123 or №123).
+     */
     get: operations["search_tasks_api_v1_tasks_get"];
     put?: never;
     post?: never;

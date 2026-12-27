@@ -153,6 +153,14 @@ async def test_workspace() -> None:
         assert (await b.patch(move, json=dict(cid=c2, version=1))).status_code == 200
         assert (await a.patch(move, json=dict(cid=c1, version=1))).status_code == 409
         details = (await a.get(task)).json()
+        number = str(details["number"])
+        for q in (number, "#" + number, " № 00" + number + " "):
+            hits = (await a.get("tasks", params={"q": q})).json()
+            assert [hit["id"] for hit in hits] == [tid]
+            assert len(hits[0]["placements"]) == 2
+            assert len((await b.get("tasks", params={"q": q})).json()[0]["placements"]) == 1
+        assert (await a.get("tasks", params={"q": number, "offset": 1})).json() == []
+        assert (await a.get("tasks", params={"q": "9" * 250})).json() == []
         positions = {p["board_id"]: p["column_id"] for p in details["placements"]}
         assert positions == {bid: c2, second: c3}
         assert (
@@ -161,6 +169,11 @@ async def test_workspace() -> None:
         assert (await a.get(f"boards/{second}/tasks")).json()[0]["title"] == "Shared"
         personal = (await a.post("inbox", json={"title": "Read docs"})).json()
         assert (await a.get("inbox")).json()[0]["id"] == personal
+        personal_number = (await a.get("tasks/" + personal)).json()["number"]
+        assert (await b.get("tasks", params={"q": str(personal_number)})).json() == []
+        assert (await a.get("tasks", params={"q": str(personal_number)})).json()[0][
+            "id"
+        ] == personal
         private_files = f"tasks/{personal}/attachments"
         private_upload = await a.post(private_files, files=payload)
         private_url = private_files + "/" + private_upload.json()["id"]
