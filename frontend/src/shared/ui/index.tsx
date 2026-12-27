@@ -6,13 +6,8 @@ import type { ReactNode, ComponentProps } from "react";
 export function Brand() {
   return (
     <span className="brand">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M1 9 16 1l15 8-15 8zM1 16l4-2 11 6 11-6 4 2-15 8zM1 23l4-2 11 6 11-6 4 2-15 8z"
-        />
-      </svg>
-      Слой
+      <img src="/shark-128.png" width="40" height="40" alt="" />
+      Тралалелло
     </span>
   );
 }

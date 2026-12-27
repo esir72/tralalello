@@ -13,7 +13,7 @@ import { AlignLeft, Layers } from "lucide-react";
 import { Lane, DragBoard, DraggableCard } from "../features/drag";
 type Column = Model["Column"];
 const palette = [
-  "#748377",
+  "#5883a5",
   "#3677c1",
   "#b6742c",
   "#935ec0",

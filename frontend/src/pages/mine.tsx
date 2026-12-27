@@ -44,7 +44,7 @@ export function Mine({ boards }: { boards: Model["Board"][] }) {
             <div className="row flex-wrap">
               {t.placements.map((p) => (
                 <Link
-                  className="text-pine underline"
+                  className="text-ocean underline"
                   key={p.id}
                   to={"/boards/" + p.board_id + "?task=" + t.id}
                 >

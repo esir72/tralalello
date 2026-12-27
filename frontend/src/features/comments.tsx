@@ -79,7 +79,7 @@ export function Comments({ task }: { task: Model["Task"] }) {
               <Button
                 key={i}
                 disabled={ambiguous}
-                className="bg-mist text-pine"
+                className="bg-mist text-ocean"
                 onClick={() => {
                   set(
                     message.slice(0, message.lastIndexOf("@")) +

@@ -19,7 +19,7 @@ Invoke-RestMethod "http://localhost:8080/api/v1/tasks?q=API&offset=0&limit=20" -
 Compose запускает MCP по адресу http://localhost:8080/mcp. Для Claude Code на этой же машине выполните в PowerShell команду ниже. При работе с внешним сервером используйте HTTPS. Учитывайте, что клиент может сохранить заголовок в локальной конфигурации.
 
 ```powershell
-claude mcp add --transport http --scope local sloy http://localhost:8080/mcp --header "Authorization: Bearer $env:KANBAN_TOKEN"
+claude mcp add --transport http --scope local tralalello http://localhost:8080/mcp --header "Authorization: Bearer $env:KANBAN_TOKEN"
 claude mcp list
 ```
 
@@ -28,7 +28,7 @@ claude mcp list
 Для локального stdio запустите клиент из окружения с KANBAN_TOKEN. Используйте команду uv и аргументы run, --directory, абсолютный путь к mcp-server, --locked, python, server.py. Пример регистрации в Claude Code из корня проекта.
 
 ```powershell
-claude mcp add --transport stdio --scope local --env "KANBAN_TOKEN=$env:KANBAN_TOKEN" sloy-local -- uv run --directory "$PWD/mcp-server" --locked python server.py
+claude mcp add --transport stdio --scope local --env "KANBAN_TOKEN=$env:KANBAN_TOKEN" tralalello-local -- uv run --directory "$PWD/mcp-server" --locked python server.py
 ```
 
 По умолчанию stdio обращается к http://localhost:8080/api/v1. Для другого адреса задайте KANBAN_API. Для клиентов, которым нужен OAuth или которые не передают произвольный Bearer, прямое подключение не реализовано. Подключение из интерфейса ChatGPT не проверено.

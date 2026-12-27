@@ -26,7 +26,7 @@ const icons = {
   star: Star,
 };
 const colors = [
-  "#247558",
+  "#0685de",
   "#456eb4",
   "#9065ac",
   "#c76843",

@@ -77,7 +77,7 @@ export function Layout({
       </div>
       {panel}
       {mobile && (
-        <Dialog title="Слой" close={() => show(false)}>
+        <Dialog title="Тралалелло" close={() => show(false)}>
           <nav
             key={location.key}
             className="stack"

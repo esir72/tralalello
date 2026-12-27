@@ -2,17 +2,17 @@
 
 @import "tailwindcss";
 @theme {
-  --color-ink: #192920;
-  --color-muted: #59695f;
-  --color-pine: #18553f;
-  --color-mist: #eff3ef;
-  --color-line: #dce4dd;
+  --color-ink: #102b48;
+  --color-muted: #49647e;
+  --color-ocean: #0467be;
+  --color-mist: #e6f5ff;
+  --color-line: #d2e5f4;
   --font-sans: "Onest Variable", system-ui, sans-serif;
 }
 body {
   color: var(--color-ink);
   font: 14px/1.5 var(--font-sans);
-  background: #fafbf9;
+  background: #f8fcff;
   overflow-wrap: anywhere;
 }
 h1,
@@ -39,7 +39,11 @@ small {
   gap: 8px;
 }
 .brand {
-  color: var(--color-pine);
+  color: #064980;
+  font-size: 20px;
+  font-weight: 780;
+  gap: 6px;
+  white-space: nowrap;
 }
 .lucide {
   width: 18px;
@@ -68,15 +72,15 @@ small {
 .btn:hover,
 [role="menuitem"][data-highlighted],
 .btn[data-state="open"] {
-  background: #e2ebe4;
+  background: #d6edff;
 }
 .btn.primary {
-  background: var(--color-pine);
+  background: var(--color-ocean);
   color: white;
   padding-inline: 16px;
 }
 .btn.primary:hover {
-  background: #0b422e;
+  background: #034f9d;
 }
 .btn.outlineBtn {
   background: white;
@@ -90,7 +94,7 @@ small {
   cursor: default;
 }
 :focus-visible {
-  outline: 3px solid #358363;
+  outline: 3px solid #1484dc;
   outline-offset: 2px;
 }
 label,
@@ -109,7 +113,7 @@ textarea,
 select {
   width: 100%;
   min-width: 0;
-  border: 1px solid #b6c4ba;
+  border: 1px solid #a9c5dc;
   border-radius: 8px;
   padding: 10px 12px;
   background: white;
@@ -117,7 +121,7 @@ select {
 }
 input[type="checkbox"] {
   width: 18px;
-  accent-color: var(--color-pine);
+  accent-color: var(--color-ocean);
 }
 textarea {
   min-height: 115px;
@@ -135,15 +139,15 @@ textarea {
   inset: 0;
 }
 .veil {
-  background: #10241a55;
+  background: #09234255;
 }
 .modal,
 .sheet,
 .menu {
   background: white;
   box-shadow:
-    0 12px 48px #132e201c,
-    0 1px 5px #132e2014;
+    0 12px 48px #0c37631c,
+    0 1px 5px #0c376314;
   padding: 24px;
   border-radius: 16px;
 }
@@ -218,6 +222,19 @@ textarea {
   border-radius: 20px;
   overflow: hidden;
 }
+.auth .brand {
+  font-size: 26px;
+}
+.auth .brand img {
+  width: 50px;
+}
+.auth aside img {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  width: min(62%, 48vh);
+}
 .auth aside svg {
   position: absolute;
   width: 100%;
@@ -230,6 +247,23 @@ textarea {
   }
   .auth aside {
     height: 20dvh;
+  }
+  .auth aside img {
+    width: 16dvh;
+  }
+  .mobilebar .brand img {
+    width: 32px;
+  }
+  .shell .mobilebar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .mobilebar .btn {
+    padding-inline: 6px;
+    min-width: 36px;
+  }
+  .auth .brand img {
+    display: none;
   }
   .auth section {
     gap: 26px;
@@ -246,12 +280,13 @@ textarea {
   flex-direction: column;
   gap: 12px;
   padding: 24px 16px 14px;
-  background: #eef2ed;
-  border-right: 1px solid #e1e7df;
+  background: #eaf6ff;
+  border-right: 1px solid #d2e5f4;
   overflow: auto;
 }
 .shell > aside > .row:first-child {
-  margin: 0 0 20px 8px;
+  margin: 0 0 20px;
+  gap: 2px;
 }
 .shell > aside.narrow {
   width: 62px;
@@ -262,12 +297,12 @@ textarea {
   border-radius: 8px;
   font-weight: 500;
   gap: 12px;
-  color: #425147;
+  color: #30526e;
 }
 .navitem:hover,
 .navitem.active {
-  background: #dce7dc;
-  color: #124632;
+  background: #cce9ff;
+  color: #064f95;
 }
 .avatar {
   display: grid;
@@ -276,8 +311,8 @@ textarea {
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  background: #f4d0a6;
-  color: #633f2c;
+  background: #bde6ff;
+  color: #074a81;
   font-weight: 650;
   text-transform: uppercase;
 }
@@ -307,12 +342,12 @@ textarea {
   .workspace {
     padding: 18px;
   }
-  .brand {
-    font-size: 21px;
+  .mobilebar .brand {
+    font-size: clamp(16px, 5vw, 20px);
   }
 }
 .btn[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-pine);
+  box-shadow: inset 0 0 0 2px var(--color-ocean);
   background: var(--color-mist);
 }
 .gallery {
@@ -330,7 +365,7 @@ textarea {
   gap: 12px;
 }
 .tile:hover {
-  border-color: var(--color-pine);
+  border-color: var(--color-ocean);
 }
 .tile svg,
 .empty svg {
@@ -361,7 +396,7 @@ textarea {
 .lane,
 .addlane {
   flex: 0 0 min(306px, 85vw);
-  background: #edf1ed;
+  background: #e6f2fc;
   border-radius: 14px;
   max-height: 100%;
   display: flex;
@@ -385,7 +420,7 @@ textarea {
 .btn.addlane {
   flex-direction: row;
   flex-basis: 210px;
-  color: #425147;
+  color: #30526e;
   min-height: 52px;
 }
 input[type="radio"] {
@@ -402,7 +437,7 @@ input[type="radio"]:checked {
   outline-offset: 3px;
 }
 input[type="radio"]:focus-visible {
-  outline: 3px solid #18553f;
+  outline: 3px solid #0467be;
   outline-offset: 4px;
 }
 .cards {
@@ -422,8 +457,8 @@ input[type="radio"]:focus-visible {
   background: white;
   border-radius: 10px;
   padding: 14px;
-  box-shadow: 0 1px 3px #142b2012;
-  border: 1px solid #e1e7e1;
+  box-shadow: 0 1px 3px #0e477812;
+  border: 1px solid #d8e8f5;
   transition: border-color 0.15s;
 }
 .card strong {
@@ -440,7 +475,7 @@ input[type="radio"]:focus-visible {
   height: 15px;
 }
 .card:hover {
-  border-color: #89aa97;
+  border-color: #76bdf1;
 }
 .btn.newtask {
   justify-content: flex-start;
@@ -469,7 +504,7 @@ input[type="radio"]:focus-visible {
   position: absolute;
   top: 17px;
   left: 5px;
-  color: #6b7b70;
+  color: #607e98;
   cursor: grab;
   touch-action: none;
 }
@@ -483,10 +518,10 @@ input[type="radio"]:focus-visible {
   opacity: 0.4;
 }
 .lane.over {
-  background: #dfece4;
+  background: #cce9ff;
 }
 .drag-card.over {
-  outline: 2px solid #53977b;
+  outline: 2px solid #2397eb;
 }
 @media (max-width: 760px) {
   .handle {
@@ -544,8 +579,8 @@ input[type="radio"]:focus-visible {
   font-weight: 550;
   line-height: 1.35;
   border-radius: 6px;
-  color: #245942;
-  background: #d9efe0;
+  color: #07517c;
+  background: #d4f3ff;
 }
 .tone1 {
   background: #ffead4;
@@ -604,7 +639,7 @@ input[type="radio"]:focus-visible {
 .toggle {
   display: flex;
   gap: 3px;
-  background: #eaf0ea;
+  background: #e0effb;
   border-radius: 10px;
   padding: 3px;
   margin-right: 8px;
@@ -616,8 +651,8 @@ input[type="radio"]:focus-visible {
 }
 .toggle .btn[aria-pressed="true"] {
   background: white;
-  box-shadow: 0 1px 4px #20362020;
-  color: var(--color-pine);
+  box-shadow: 0 1px 4px #153c6220;
+  color: var(--color-ocean);
 }
 .listview {
   overflow: auto;
@@ -768,7 +803,7 @@ input[type="radio"]:focus-visible {
     cursor: pointer;
   }
   .column-choice:has(:focus-visible) {
-    outline: 2px solid var(--color-pine);
+    outline: 2px solid var(--color-ocean);
     border-radius: 8px;
   }
   .column-choice .statusdot {
@@ -814,14 +849,14 @@ input[type="radio"]:focus-visible {
   }
   .board-tool[aria-expanded="true"],
   .board-tool[data-active="true"] {
-    color: var(--color-pine);
-    background: #eaf0ea;
+    color: var(--color-ocean);
+    background: #e0effb;
   }
   .board-tool span {
     position: absolute;
     right: 1px;
     top: 0;
-    background: var(--color-pine);
+    background: var(--color-ocean);
     color: white;
     font-size: 11px;
     width: 16px;
@@ -853,7 +888,7 @@ input[type="radio"]:focus-visible {
   .toolbar .reset-board {
     min-height: 32px;
     padding: 4px;
-    color: var(--color-pine);
+    color: var(--color-ocean);
   }
   .sheet,
   .modal {
@@ -884,7 +919,7 @@ input[type="radio"]:focus-visible {
   justify-content: flex-start;
 }
 .noticebell span {
-  background: var(--color-pine);
+  background: var(--color-ocean);
   color: white;
   border-radius: 20px;
   min-width: 19px;
@@ -904,8 +939,8 @@ input[type="radio"]:focus-visible {
   background: white;
   border-radius: 16px;
   box-shadow:
-    0 12px 50px #12281b24,
-    0 1px 5px #12281b12;
+    0 12px 50px #0b376624,
+    0 1px 5px #0b376612;
   border: 1px solid var(--color-line);
   width: min(390px, calc(100vw - 24px));
 }
@@ -928,20 +963,20 @@ input[type="radio"]:focus-visible {
   border-bottom: 1px solid var(--color-line);
 }
 .notice-item[data-unread="true"] {
-  background: #f3f9f4;
+  background: #eff9ff;
 }
 .notice-item[data-unread="true"]::before {
   content: "";
   position: absolute;
   left: 14px;
   top: 18px;
-  background: var(--color-pine);
+  background: var(--color-ocean);
   border-radius: 50%;
   width: 8px;
   height: 8px;
 }
 .notice-item:hover {
-  background: #e8f1eb;
+  background: #d9efff;
 }
 .notice-item:focus-visible {
   outline-offset: -3px;
@@ -955,8 +990,8 @@ input[type="radio"]:focus-visible {
   gap: 12px;
 }
 .sheet article[data-target="true"] {
-  background: #e9f4eb;
-  border-left: 3px solid var(--color-pine);
+  background: #e1f4ff;
+  border-left: 3px solid var(--color-ocean);
   padding: 10px;
   border-radius: 5px;
 }

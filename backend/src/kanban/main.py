@@ -33,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await container.close()
 
     app = FastAPI(
-        title="Слой",
+        title="Тралалелло",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
