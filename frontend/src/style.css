@@ -1055,3 +1055,22 @@ input[type="radio"]:focus-visible {
     font-size: 13px;
   }
 }
+
+.btn.delete-board {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: var(--color-muted);
+}
+.btn.delete-board:hover,
+.btn.delete-board:focus-visible {
+  background: #fff0ee;
+  color: #aa352d;
+}
+.btn.confirm-delete {
+  background: #b33132;
+  color: white;
+}
+.btn.confirm-delete:hover {
+  background: #922529;
+}
