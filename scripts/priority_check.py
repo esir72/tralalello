@@ -1,4 +1,4 @@
-"""Exercise priority colours and ordering on temporary cards in the seeded board."""
+"""Exercise priority ribbons and ordering on temporary cards in the seeded board."""
 
 import json
 from pathlib import Path
@@ -68,19 +68,24 @@ with sync_playwright() as pw:
         page.goto(api.removesuffix("/api/v1") + path + "?q=" + prefix)
         cards = page.locator(".lane").first.locator(".card")
         expect(cards).to_have_count(4)
-        colours = """els => els.map(el=>getComputedStyle(el).backgroundColor)"""
+        ribbons = """els => els.map(el=>{
+            const mark = getComputedStyle(el, "::before");
+            return [getComputedStyle(el).backgroundColor,
+                    mark.content === "none" ? null : mark.backgroundColor];
+        })"""
+        white = "rgb(255, 255, 255)"
         expected = [
-            "rgb(255, 230, 231)",
-            "rgb(222, 247, 238)",
-            "rgb(255, 255, 255)",
-            "rgb(255, 255, 255)",
+            [white, "rgb(228, 100, 112)"],
+            [white, "rgb(81, 191, 162)"],
+            [white, None],
+            [white, None],
         ]
-        assert cards.evaluate_all(colours) == expected, cards.evaluate_all(colours)
+        assert cards.evaluate_all(ribbons) == expected
         page.locator(".lane").first.screenshot(path=local / "priorities.png")
         page.get_by_text("Список", exact=True).click()
         rows = page.locator(".listrow")
         expect(rows).to_have_count(4)
-        assert rows.evaluate_all(colours) == expected
+        assert rows.evaluate_all(ribbons) == expected
         rows.last.locator("a").click()
         page.locator("select[name=priority]").select_option("high")
         page.locator(".sheet").get_by_text("Сохранить", exact=True).click()
@@ -100,7 +105,7 @@ with sync_playwright() as pw:
         assert patch.value.ok
         page.reload()
         expect(cards.first).to_contain_text("Выбрать иконки")
-        print("Priority colours, sorting, editing and drag OK")
+        print("Priority ribbons, sorting, editing and drag OK")
     finally:
         for url in urls:
             assert request.delete(url, headers=headers).ok
