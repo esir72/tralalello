@@ -1,7 +1,8 @@
 import * as D from "@radix-ui/react-dialog";
 import * as M from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal, X } from "lucide-react";
-import type { ReactNode, ComponentProps } from "react";
+import { useRef, type ReactNode, type ComponentProps } from "react";
+import "./motion.css";
 
 export function Brand() {
   return (
@@ -25,6 +26,14 @@ export function Field({
     </label>
   );
 }
+export function DialogCancel(props: ComponentProps<"button">) {
+  return (
+    <D.Close asChild>
+      <Button {...props} />
+    </D.Close>
+  );
+}
+
 export function Dialog({
   title,
   close,
@@ -36,16 +45,47 @@ export function Dialog({
   children: ReactNode;
   side?: boolean;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
+  // The parent unmounts this dialog on close. Keep it mounted for the exit only.
+  function dismiss() {
+    const node = panel.current;
+    if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return close();
+    if (node.dataset.leaving) return;
+    node.dataset.leaving = "true";
+    const timing: KeyframeAnimationOptions = {
+      fill: "forwards",
+      duration: side ? 175 : 125,
+      easing: "cubic-bezier(.4,0,.8,.5)",
+    };
+    const transform = side ? "translateX(100%)" : "translateY(6px) scale(.975)";
+    const backdrop = veil.current?.animate([{ opacity: 0 }], timing);
+    const exit = node.animate([{ transform, opacity: side ? 0.6 : 0 }], timing);
+    const done = () => {
+      if (!node.isConnected) return;
+      close();
+      // A pending operation may veto dismissal.
+      requestAnimationFrame(() => {
+        if (!node.isConnected) return;
+        delete node.dataset.leaving;
+        backdrop?.cancel();
+        exit.cancel();
+      });
+    };
+    void exit.finished.then(done, done);
+  }
   return (
     <D.Root
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) dismiss();
       }}
     >
       <D.Portal>
-        <D.Overlay className="veil" />
+        <D.Overlay ref={veil} className="veil" />
         <D.Content
+          ref={panel}
           className={side ? "sheet" : "modal"}
           aria-describedby={undefined}
         >
