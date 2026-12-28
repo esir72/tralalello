@@ -113,6 +113,7 @@ export function BacklogTarget({
     <button
       type="button"
       className="btn backlog-target"
+      data-tour="backlog"
       ref={setNodeRef}
       data-dragging={dragging}
       data-over={isOver}

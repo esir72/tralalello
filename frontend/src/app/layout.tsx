@@ -1,6 +1,7 @@
 import { useNotifications } from "../features/notifications";
 import { SearchButton, SearchProvider } from "../features/search";
 import { Tokens } from "../features/tokens";
+import { useTour } from "../features/tour";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ export function Layout({
   const [mobile, show] = useState(false);
   const [profile, settings] = useState(false);
   const location = useLocation();
+  const tour = useTour(user.id);
   const edit = useMutation({
     mutationFn: async (name: string) => {
       await api.PATCH("/api/v1/auth/me", { body: { name } });
@@ -36,6 +38,7 @@ export function Layout({
         <Layers />
         Все доски
       </Link>
+      {tour.launcher}
       {nav}
       <div className="mt-auto border-t border-line pt-3">
         <Button className="w-full" onClick={() => settings(true)}>
@@ -91,6 +94,7 @@ export function Layout({
           </Dialog>
         )}
         <main className="workspace">{children}</main>
+        {tour.guide}
         {profile && (
           <Dialog title="Настройки профиля" close={() => settings(false)}>
             <form

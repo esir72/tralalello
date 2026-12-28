@@ -91,7 +91,7 @@ export function Boards({ user }: { user: Model["User"] }) {
     <>
       <div className="row justify-between mb-8">
         <h1>Мои доски</h1>
-        <Button className="primary" onClick={create}>
+        <Button data-tour="create-board" className="primary" onClick={create}>
           <Plus />
           Создать доску
         </Button>
@@ -101,7 +101,11 @@ export function Boards({ user }: { user: Model["User"] }) {
           <Layers />
           <h2>Пока нет досок</h2>
           <p>Создайте доску для первого проекта.</p>
-          <Button className="outlineBtn" onClick={create}>
+          <Button
+            data-tour="create-board"
+            className="outlineBtn"
+            onClick={create}
+          >
             Создать первую доску
           </Button>
         </section>
@@ -109,7 +113,11 @@ export function Boards({ user }: { user: Model["User"] }) {
         <div className="gallery">
           {boards.map((b) => (
             <div key={b.id} className="relative">
-              <Link className="tile h-full" to={"/boards/" + b.id}>
+              <Link
+                data-tour="board"
+                className="tile h-full"
+                to={"/boards/" + b.id}
+              >
                 <Mark board={b} />
                 <h2>{b.title}</h2>
                 <small>{b.owner ? "Владелец" : "Участник"}</small>
