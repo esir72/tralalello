@@ -1,3 +1,4 @@
+import ssl
 from collections.abc import AsyncIterator
 
 from dishka import AsyncContainer, Provider, Scope, from_context, make_async_container, provide
@@ -33,7 +34,11 @@ class DatabaseProvider(Provider):
             settings.database_url,
             pool_pre_ping=True,
             hide_parameters=True,
-            connect_args={"timeout": 3, "command_timeout": 5},
+            connect_args={
+                "timeout": 12 if settings.db_tls else 3,
+                "command_timeout": 5,
+                **({"ssl": ssl.create_default_context()} if settings.db_tls else {}),
+            },
         )
         try:
             yield engine

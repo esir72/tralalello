@@ -23,6 +23,7 @@ async def test_workspace() -> None:
         httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as a,
         httpx.AsyncClient(transport=transport, base_url="http://test/api/v1/") as b,
     ):
+        assert (await a.get("events/poll")).status_code == 401
         creds = dict(email=token_hex(8) + "@example.org", password=token_hex())
         body = dict(**creds, name="Alice")
         assert (await a.post("auth/register", json=body)).status_code == 403
@@ -42,7 +43,11 @@ async def test_workspace() -> None:
         other = dict(name="Bob", email=token_hex(8) + "@example.org", password=token_hex())
         assert (await b.post("auth/register", json=other)).status_code == 201
         board = dict(title="Roadmap", color="#004422", icon="box")
+        previous = (await a.get("events/poll")).json()
         bid = (await a.post("boards", json=board)).json()
+        change_response = await a.get("events/poll", params={"after": previous})
+        assert change_response.json() > previous
+        assert "no-store" in change_response.headers["cache-control"]
         second = (await a.post("boards", json=board)).json()
         url = f"boards/{bid}"
         assert (await b.get("boards")).json() == []

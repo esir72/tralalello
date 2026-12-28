@@ -16,6 +16,7 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0,<2.1",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.34,<1",
+    "vercel-blob==0.6.6",
 ]
 
 [dependency-groups]
