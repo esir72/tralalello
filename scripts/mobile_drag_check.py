@@ -60,9 +60,9 @@ with sync_playwright() as pw:
             touch("Start", 195, box["y"] + 24)
             expect(menu).to_be_visible()
 
-        def slide(end, start=302, dy=0):
-            box = card.bounding_box()
-            y = box["y"] + 24
+        def slide(end, start=302, dy=0, y=None):
+            if y is None:
+                y = card.bounding_box()["y"] + 24
             touch("Start", start, y)
             for i in range(1, 11):
                 touch("Move", start + (end - start) * i / 10, y + dy * i / 10)
@@ -85,6 +85,15 @@ with sync_playwright() as pw:
         expect(page.locator(".sheet")).to_be_visible()
         page.keyboard.press("Escape")
         expect(page.locator(".sheet")).to_have_count(0)
+        # Below the last task and in an empty lane, both edges must page.
+        lane_box = lanes.first.bounding_box()
+        blank = lane_box["y"] + lane_box["height"] - 50
+        for start, end, destination in [(387, 180, 1), (4, 195, 0)]:
+            slide(end, start, y=blank)
+            touch("End")
+            aligned(destination)
+            expect(page.locator(".swipe-confirm")).to_have_count(0)
+        expect(lanes.first).to_contain_text(title)
         # The right margin and the rounded edge must not page, even with no previous lane.
         for start in [387, 363, 294]:
             slide(86, start, 32)

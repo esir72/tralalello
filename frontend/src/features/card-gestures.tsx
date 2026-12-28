@@ -236,7 +236,7 @@ export function CardGestures({
           if (Math.hypot(dx, dy) < 7) return;
           clearTimeout(timer);
           if (Math.abs(dx) < Math.abs(dy) * 1.3) return stop();
-          mode = edge ? "swipe" : "page";
+          mode = edge && card ? "swipe" : "page";
         }
         if (e.cancelable) e.preventDefault();
         if (mode === "page") {
