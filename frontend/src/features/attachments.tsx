@@ -232,7 +232,7 @@ function AttachmentLink({
           <span className="truncate">{file.name}</span>
         </Dialog.Trigger>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/85" />
+          <Dialog.Overlay className="dialog-dim fixed inset-0 z-40 bg-slate-950/85" />
           <Dialog.Content
             className="picture-viewer"
             aria-describedby={undefined}

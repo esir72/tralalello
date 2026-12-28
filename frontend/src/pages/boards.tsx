@@ -13,7 +13,14 @@ import {
 } from "react-router-dom";
 import { Layers, Leaf, Rocket, Box, Star, Plus } from "lucide-react";
 import { Layout } from "../app/layout";
-import { Button, Dialog, Field, Menu, Problem } from "../shared/ui";
+import {
+  Button,
+  Dialog,
+  DialogCancel,
+  Field,
+  Menu,
+  Problem,
+} from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
 import { Kanban } from "../widgets/kanban";
@@ -301,9 +308,7 @@ function DeleteBoardDialog({
       </p>
       <Problem error={remove.error} />
       <div className="row justify-end flex-wrap">
-        <Button disabled={remove.isPending} onClick={close}>
-          Отмена
-        </Button>
+        <DialogCancel disabled={remove.isPending}>Отмена</DialogCancel>
         <Button
           className="confirm-delete"
           disabled={remove.isPending}

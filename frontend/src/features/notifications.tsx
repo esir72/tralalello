@@ -188,7 +188,7 @@ export function useNotifications(uid: string) {
         )}
         <D.Root open={open} onOpenChange={show}>
           <D.Portal>
-            <D.Overlay className="fixed inset-0 z-30 bg-ink/10" />
+            <D.Overlay className="dialog-dim fixed inset-0 z-30 bg-ink/10" />
             <D.Content className="notice-panel" aria-describedby={undefined}>
               <div className="row px-4 pt-3">
                 <D.Title className="grow">Уведомления</D.Title>

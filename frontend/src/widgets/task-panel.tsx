@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Field, Dialog, Problem } from "../shared/ui";
+import { Button, Field, Dialog, DialogCancel, Problem } from "../shared/ui";
 import { Locations } from "../features/locations";
 type BoardContext = { bid: string; columns: Model["Column"][] };
 export function TaskPanel({
@@ -275,9 +275,9 @@ export function NewTaskPanel({
                 : "Готово"
               : "Создать задачу"}
           </Button>
-          <Button disabled={create.isPending} onClick={close}>
+          <DialogCancel disabled={create.isPending}>
             {created ? "Закрыть" : "Отмена"}
-          </Button>
+          </DialogCancel>
         </div>
       </form>
     </Dialog>
