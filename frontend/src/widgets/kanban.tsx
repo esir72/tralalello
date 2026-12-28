@@ -138,6 +138,7 @@ export function Kanban({ bid }: { bid: string }) {
       <Problem error={cards.error} />
       <div
         className="toolbar"
+        data-tour-ready={!cards.isLoading}
         data-panel={panel}
         onKeyDown={(e) => {
           if (e.key === "Escape") setPanel(null);
@@ -145,13 +146,18 @@ export function Kanban({ bid }: { bid: string }) {
       >
         <div className="toggle">
           <Button
+            data-tour="kanban"
             aria-pressed={!list && !planning}
             onClick={() => filter("view", "")}
           >
             <Columns3 />
             Доска
           </Button>
-          <Button aria-pressed={list} onClick={() => filter("view", "list")}>
+          <Button
+            data-tour="list"
+            aria-pressed={list}
+            onClick={() => filter("view", "list")}
+          >
             <List />
             Список
           </Button>
@@ -296,7 +302,7 @@ export function Kanban({ bid }: { bid: string }) {
         <BoardLanes>
           {cols.map((c, i) => (
             <Lane key={c.id} id={c.id}>
-              <div className="row lanehead">
+              <div data-tour="stage" className="row lanehead">
                 <ColumnSwitcher
                   columns={cols}
                   index={i}
@@ -316,6 +322,7 @@ export function Kanban({ bid }: { bid: string }) {
                   <small>{tasks(c.id).length}</small>
                 </div>
                 <Button
+                  data-tour="add"
                   aria-label={"Добавить в " + c.title}
                   onClick={() => add(c.id)}
                 >
@@ -348,6 +355,7 @@ export function Kanban({ bid }: { bid: string }) {
                     <div className="card" {...priorityProps(t.priority)}>
                       <CardLabels task={t} bid={bid} />
                       <Link
+                        data-tour="task"
                         className="card-content"
                         to={
                           "?" +
@@ -385,7 +393,11 @@ export function Kanban({ bid }: { bid: string }) {
               </div>
             </Lane>
           ))}
-          <Button className="addlane" onClick={() => edit("new")}>
+          <Button
+            data-tour="column"
+            className="addlane"
+            onClick={() => edit("new")}
+          >
             <Plus />
             Добавить колонку
           </Button>

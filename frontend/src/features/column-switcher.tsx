@@ -59,6 +59,7 @@ export function ColumnSwitcher({
         </select>
       </div>
       <Button
+        data-tour="switch"
         aria-label="Следующая колонка"
         disabled={index === columns.length - 1}
         onClick={(event) => go(index + 1, event.detail === 0)}

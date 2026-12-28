@@ -35,8 +35,10 @@ with sync_playwright() as pw:
             api + "/auth/login", headers=headers, data=demo["users"][1]
         ).ok
         peer.goto(board_url)
+        peer.get_by_role("button", name="Завершить обучение").click()
         expect(peer.locator(".lane").first).to_be_visible()
         page.goto(board_url)
+        page.get_by_role("button", name="Завершить обучение").click()
 
         page.locator(".newtask").first.click()
         page.locator(".sheet [name=title]").fill(title)

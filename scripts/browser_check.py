@@ -47,6 +47,7 @@ with sync_playwright() as pw:
         page.locator("input[type=email]").fill(user["email"])
         page.locator("input[type=password]").fill(user["password"])
         page.get_by_text("Войти", exact=True).click()
+        page.get_by_role("button", name="Завершить обучение").click()
         page.locator(".tile").filter(has_text="Продуктовый спринт").click()
         page.locator(".card").first.wait_for()
         page.wait_for_timeout(500)

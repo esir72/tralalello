@@ -59,7 +59,11 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 export function SearchButton() {
   const show = useOpenSearch();
   return (
-    <Button className="searchbutton" onClick={() => show("")}>
+    <Button
+      data-tour="search"
+      className="searchbutton"
+      onClick={() => show("")}
+    >
       <Search />
       Поиск<small className="ml-auto">Ctrl K</small>
     </Button>

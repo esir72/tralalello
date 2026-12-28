@@ -1,0 +1,132 @@
+.btn.tour-launch {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  color: #30526e;
+}
+.tour-light,
+.tour-tip {
+  position: fixed;
+  z-index: 16;
+}
+.tour-light {
+  pointer-events: none;
+  border-radius: 14px;
+  outline: 3px solid #53bbff;
+  box-shadow: 0 0 0 100vmax #031a34a6;
+  animation: tour-show 0.2s ease-out;
+}
+.tour-tip {
+  width: min(354px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  z-index: 17;
+  outline: none;
+  border-radius: 20px;
+  padding: 14px 18px 16px;
+  background: white;
+  box-shadow: 0 18px 58px #02163140;
+  animation: tour-show 0.22s ease-out;
+}
+.tour-tip .row:first-child {
+  margin: 0 -6px 0 -2px;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-ocean);
+}
+.tour-tip h2 {
+  margin: 14px 0 5px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.tour-tip p {
+  color: #395a77;
+  margin-bottom: 16px;
+  line-height: 1.48;
+}
+.tour-tip .row:last-child {
+  gap: 4px;
+}
+.tour-tip .btn {
+  min-height: 40px;
+  padding-inline: 9px;
+}
+.tour-tip .primary {
+  padding-inline: 13px;
+}
+.tour-progress {
+  display: flex;
+  gap: 5px;
+  margin: 9px 0 0;
+}
+.tour-progress i {
+  height: 4px;
+  flex: 1;
+  background: #e2effa;
+  border-radius: 4px;
+}
+.tour-progress [data-active="true"] {
+  background: #087cd9;
+}
+.tour-zones {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: end;
+}
+.tour-zones span {
+  font-size: 11px;
+  font-weight: 600;
+  background: #0562ae;
+  color: white;
+  padding: 3px 0;
+  text-align: center;
+  border-radius: 6px;
+}
+.tour-zones span:nth-child(2) {
+  background: #153552;
+}
+@keyframes tour-show {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 370px) {
+  .tour-tip {
+    padding: 10px 12px;
+  }
+  .tour-tip .btn {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .tour-tip .primary svg {
+    display: none;
+  }
+}
+
+.tour-tip:focus {
+  outline: none;
+}
+@media (max-height: 680px) {
+  .tour-tip {
+    padding: 8px 14px 12px;
+  }
+  .tour-tip h2 {
+    margin: 8px 0 4px;
+    font-size: 18px;
+  }
+  .tour-tip p {
+    font-size: 13px;
+    margin-bottom: 8px;
+    line-height: 1.35;
+  }
+  .tour-progress {
+    margin-top: 5px;
+  }
+  .tour-tip .row:first-child img {
+    width: 30px;
+    height: 30px;
+  }
+}
