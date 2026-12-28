@@ -12,7 +12,7 @@ import httpx
 base = os.getenv("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 local = Path(__file__).resolve().parents[1] / ".local"
 local.mkdir(exist_ok=True)
-path = local / "demo.json"
+path = local / ("demo.json" if base == "http://localhost:8080/api/v1" else "demo-production.json")
 if not path.exists():
     users = [
         {
