@@ -11,6 +11,8 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
+    use_blob: bool = False
+    db_tls: bool = False
     s3_endpoint: str = "storage:9000"
     s3_secure: bool = False
     s3_access: SecretStr = SecretStr("")

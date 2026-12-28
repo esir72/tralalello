@@ -22,4 +22,7 @@ async def run() -> None:
     await engine.dispose()
 
 
-asyncio.run(run())
+if (external := context.config.attributes.get("connection")) is not None:
+    migrate(external)
+else:
+    asyncio.run(run())

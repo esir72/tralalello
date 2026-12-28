@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
+transport: httpx.AsyncBaseTransport | None = None
 remote = "--http" in sys.argv
 base = os.environ.get("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 server = FastMCP(
@@ -45,7 +46,10 @@ async def call(ctx: Context, method: str, path: str, **kwargs: Any) -> Any:
     else:
         auth = "Bearer " + os.environ["KANBAN_TOKEN"]
     async with httpx.AsyncClient(
-        base_url=base + "/", headers={"Authorization": auth}, timeout=20
+        transport=transport,
+        base_url=base + "/",
+        headers={"Authorization": auth},
+        timeout=20,
     ) as client:
         response = await client.request(method, path, **kwargs)
     if response.is_error:
@@ -89,11 +93,17 @@ async def search_tasks(
         data = await call(ctx, "GET", f"boards/{board_id}/tasks")
         if match := re.fullmatch(r"[#№]?\s*([0-9]+)", query):
             number = match[1].lstrip("0")
-            return [t for t in data if str(t["number"]) == number][offset : offset + limit]
+            return [t for t in data if str(t["number"]) == number][
+                offset : offset + limit
+            ]
         return [
-            t for t in data if query.casefold() in (t["title"] + " " + t["description"]).casefold()
+            t
+            for t in data
+            if query.casefold() in (t["title"] + " " + t["description"]).casefold()
         ][offset : offset + limit]
-    return await call(ctx, "GET", "tasks", params={"q": query, "offset": offset, "limit": limit})
+    return await call(
+        ctx, "GET", "tasks", params={"q": query, "offset": offset, "limit": limit}
+    )
 
 
 @server.tool()
@@ -121,7 +131,9 @@ async def create_task(
     body = {"title": title}
     if column_id:
         body["cid"] = str(column_id)
-    tid = await call(ctx, "POST", f"boards/{board_id}/tasks" if board_id else "inbox", json=body)
+    tid = await call(
+        ctx, "POST", f"boards/{board_id}/tasks" if board_id else "inbox", json=body
+    )
     return await get_task(ctx, UUID(tid))
 
 
@@ -142,7 +154,9 @@ async def update_task(
         json={
             "version": version,
             "title": title if title is not None else task["title"],
-            "description": description if description is not None else task["description"],
+            "description": description
+            if description is not None
+            else task["description"],
         },
     )
     return await get_task(ctx, task_id)
@@ -193,12 +207,16 @@ class RequireToken:
         if scope["type"] == "http":
             auth = dict(scope["headers"]).get(b"authorization", b"").decode("latin1")
             if not auth.startswith("Bearer sl_"):
-                await JSONResponse({"error": "Bearer token required"}, 401)(scope, receive, send)
+                await JSONResponse({"error": "Bearer token required"}, 401)(
+                    scope, receive, send
+                )
                 return
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(transport=transport) as client:
                 r = await client.get(base + "/auth/me", headers={"Authorization": auth})
             if not r.is_success:
-                await JSONResponse({"error": "Invalid token"}, 401)(scope, receive, send)
+                await JSONResponse({"error": "Invalid token"}, 401)(
+                    scope, receive, send
+                )
                 return
         await self.app(scope, receive, send)
 

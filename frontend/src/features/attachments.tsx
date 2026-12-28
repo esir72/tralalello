@@ -5,6 +5,7 @@ import { Paperclip, Download, X, Trash2 } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Problem } from "../shared/ui";
 
+const maxMB = import.meta.env.MODE === "vercel" ? 4 : 25;
 const path = "/api/v1/tasks/{tid}/attachments";
 function size(n: number) {
   return n < 1024 * 1024
@@ -39,11 +40,13 @@ export function FilePicker({
       files.some(
         (f) =>
           !f.size ||
-          f.size > 25 * 1024 * 1024 ||
+          f.size > maxMB * 1024 * 1024 ||
           Array.from(f.name).length > 240,
       )
     ) {
-      setError("Выберите непустые файлы до 25 МБ с именами до 240 символов.");
+      setError(
+        `Выберите непустые файлы до ${maxMB} МБ с именами до 240 символов.`,
+      );
       return;
     }
     setError("");
@@ -80,7 +83,7 @@ export function FilePicker({
       >
         <Paperclip />
         {busy ? "Загрузка…" : "Прикрепить файлы"}
-        <small>до 25 МБ каждый</small>
+        <small>до {maxMB} МБ каждый</small>
       </Button>
       {error && <small role="alert">{error}</small>}
     </div>
