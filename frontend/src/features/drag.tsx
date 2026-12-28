@@ -9,12 +9,17 @@ import {
   useDndContext,
   useDraggable,
   pointerWithin,
-  type DragEndEvent,
 } from "@dnd-kit/core";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { GripVertical, Archive } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { api, cache, type Model } from "../shared/api";
+import {
+  CardGestures,
+  CardTouch,
+  SwipeAction,
+  backlogTarget,
+} from "./card-gestures";
 import { ensureBacklog } from "./backlog";
 import { Problem } from "../shared/ui";
 
@@ -34,7 +39,17 @@ function DragItem({
     data: { kind: lane ? "column" : "task" },
   });
   const { setNodeRef: drop, isOver } = useDroppable({ id });
-  const drag = { ...attributes, ...listeners };
+  const touch = useContext(CardTouch);
+  const drag: React.HTMLAttributes<HTMLElement> = {
+    ...attributes,
+    ...listeners,
+  };
+  if (!lane) {
+    drag.onTouchStart = (event: React.TouchEvent) => {
+      if (matchMedia("(max-width: 760px)").matches) touch?.(id, event);
+      else listeners?.onTouchStart?.(event);
+    };
+  }
   return (
     <div
       ref={drop}
@@ -44,6 +59,7 @@ function DragItem({
         (isDragging ? "dragging" : "")
       }
     >
+      {!lane && <SwipeAction id={id} />}
       <div
         className={lane ? "lane-body" : ""}
         ref={setNodeRef}
@@ -84,8 +100,6 @@ export function DraggableCard({
     </DragItem>
   );
 }
-
-const backlogTarget = "backlog-drop";
 
 export function BacklogTarget({
   selected,
@@ -138,11 +152,19 @@ export function DragBoard({
   const key = ["board", bid];
   const place = (t: Task) => t.placements.find((p) => p.board_id === bid)!;
   const move = useMutation({
-    mutationFn: async ({ active, over }: DragEndEvent) => {
-      if (!over || active.id === over.id) return;
-      const i = cols.findIndex((c) => c.id === active.id);
-      if (over.id === backlogTarget) {
-        const task = all.find((t) => t.id === active.id);
+    mutationFn: async ({
+      source,
+      destination,
+      after,
+    }: {
+      source: string;
+      destination: string;
+      after: boolean;
+    }) => {
+      if (source === destination) return;
+      const i = cols.findIndex((c) => c.id === source);
+      if (destination === backlogTarget) {
+        const task = all.find((t) => t.id === source);
         if (!task) return;
         const cid =
           cols.find((c) => c.backlog)?.id ?? (await ensureBacklog(bid));
@@ -152,8 +174,8 @@ export function DragBoard({
         });
         return;
       }
-      const target = all.find((t) => t.id === over.id);
-      const cid = target ? place(target).column_id : String(over.id);
+      const target = all.find((t) => t.id === destination);
+      const cid = target ? place(target).column_id : destination;
       const j = cols.findIndex((c) => c.id === cid);
       if (j < 0) return;
       await cache.cancelQueries({ queryKey: key });
@@ -167,18 +189,12 @@ export function DragBoard({
         });
         return;
       }
-      const task = all.find((t) => t.id === active.id);
+      const task = all.find((t) => t.id === source);
       if (!task) return;
       const placement = place(task);
       const next = all.filter((t) => t !== task);
       let index = target ? next.indexOf(target) : next.length;
-      const rect = active.rect.current.translated;
-      if (
-        target &&
-        rect &&
-        rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2
-      )
-        index++;
+      if (target && after) index++;
       // Only a peer can anchor the drop: server positions may interleave priorities.
       const before = next
         .slice(index)
@@ -210,7 +226,7 @@ export function DragBoard({
       cache.setQueryData([...key, "tasks"], previous.all);
     },
     onSettled: (_, __, event) =>
-      event.over?.id === backlogTarget
+      event.destination === backlogTarget
         ? cache.invalidateQueries()
         : cache.invalidateQueries({ queryKey: key }),
   });
@@ -229,13 +245,34 @@ export function DragBoard({
       }}
       onDragOver={({ over }) => hoverBacklog(over?.id === backlogTarget)}
       onDragCancel={() => show(undefined)}
-      onDragEnd={(event) => {
+      onDragEnd={({ active, over }) => {
         show(undefined);
-        if (!move.isPending) move.mutate(event);
+        if (!over || move.isPending) return;
+        const rect = active.rect.current.translated;
+        move.mutate({
+          source: String(active.id),
+          destination: String(over.id),
+          after:
+            !!rect &&
+            rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2,
+        });
       }}
     >
       <Problem error={move.error} />
-      {children}
+      <CardGestures
+        bid={bid}
+        tasks={all}
+        columns={cols}
+        move={(source, destination, saved) => {
+          if (!move.isPending)
+            move.mutate(
+              { source, destination, after: false },
+              { onSuccess: saved },
+            );
+        }}
+      >
+        {children}
+      </CardGestures>
       <DragOverlay
         dropAnimation={null}
         style={{ pointerEvents: "none", opacity: overBacklog ? 1 : 0.85 }}
