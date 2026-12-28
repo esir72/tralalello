@@ -32,6 +32,8 @@ with sync_playwright() as pw:
             headers=headers,
             data={"title": title, "cid": columns[0]["id"]},
         ).json()
+        page.add_init_script("""window.pulses=[];
+        Object.defineProperty(navigator,'vibrate',{configurable:true,value:ms=>window.pulses.push(ms)})""")
         page.goto(api.removesuffix("/api/v1") + "/boards/" + board)
         cdp = page.context.new_cdp_session(page)
         card = page.locator(".drag-card")
@@ -141,6 +143,11 @@ with sync_playwright() as pw:
         touch("End")
         expect(menu).to_be_visible()
         expect(menu.locator("button:disabled")).to_have_count(1)
+        assert page.evaluate("window.pulses") == [16]
+        expect(menu.locator(".action-fan button")).to_have_count(6)
+        for column in columns:
+            expect(menu.get_by_text(column["title"], exact=True)).to_be_visible()
+        page.wait_for_timeout(350)
         page.screenshot(path=local / "gesture-menu.png")
         moved(1, lambda: menu.get_by_text(columns[1]["title"]).tap())
         lanes.first.get_by_label("Следующая колонка").click()
@@ -148,6 +155,36 @@ with sync_playwright() as pw:
         hold()
         touch("Cancel")
         expect(menu).to_have_count(0)
+        added = request.put(
+            path + "/columns",
+            headers=headers,
+            data={"title": "На согласовании", "color": "#485dda", "completed": False},
+        )
+        assert added.ok
+        columns = request.get(path + "/columns").json()
+        assert len(columns) == 5
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.reload()
+        page.evaluate(
+            "delete navigator.vibrate; Object.defineProperty(navigator,'vibrate',{value:undefined})"
+        )
+        lanes.first.get_by_label("Следующая колонка").click()
+        aligned(1)
+        hold()
+        touch("End")
+        expect(menu.locator(".action-fan button")).to_have_count(7)
+        page.wait_for_timeout(350)
+        for button in menu.locator(".action-fan button").all():
+            expect(button).to_be_in_viewport(ratio=0.98)
+        page.screenshot(path=local / "gesture-more.png")
+        menu.get_by_text("Все колонки").tap()
+        options = page.locator(".column-options button")
+        expect(options).to_have_count(5)
+        page.get_by_label("Назад", exact=True).tap()
+        menu.get_by_text("Все колонки").tap()
+        moved(4, lambda: options.last.tap())
+        lanes.nth(1).get_by_label("Выбрать колонку").select_option(index=4)
+        aligned(4)
         hold()
         target = menu.locator('[data-action="backlog-drop"] span')
         box = target.bounding_box()
