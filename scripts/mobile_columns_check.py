@@ -41,10 +41,10 @@ with sync_playwright() as pw:
 
     cdp = page.context.new_cdp_session(page)
 
-    def swipe(dx: int, dy: int) -> None:
+    def swipe(dx: int, dy: int, fraction=0.55) -> None:
         rect = lanes.nth(1).locator(".cards").bounding_box()
         assert rect
-        x, y = rect["x"] + rect["width"] * 0.55, rect["y"] + rect["height"] * 0.7
+        x, y = rect["x"] + rect["width"] * fraction, rect["y"] + rect["height"] * 0.7
         for i in range(11):
             cdp.send(
                 "Input.dispatchTouchEvent",
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     lanes.first.get_by_label("Следующая колонка").click()
     aligned(1)
     page.screenshot(path=local / "mobile-columns.png")
-    swipe(0, -145)
+    swipe(0, -145, 0.94)
     page.wait_for_function("document.querySelectorAll('.cards')[1].scrollTop>0")
     aligned(1)
     swipe(-182, 0)

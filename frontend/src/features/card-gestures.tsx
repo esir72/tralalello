@@ -13,9 +13,18 @@ import { useSearchParams } from "react-router-dom";
 import type { Model } from "../shared/api";
 
 export { backlogTarget };
-export const CardTouch = createContext<
-  ((id: string, event: ReactTouch) => void) | null
->(null);
+const BoardTouch = createContext<
+  ((event: ReactTouch<HTMLDivElement>) => void) | undefined
+>(undefined);
+
+export function BoardLanes({ children }: { children: ReactNode }) {
+  const start = useContext(BoardTouch);
+  return (
+    <div className="lane-viewport" onTouchStart={start}>
+      <div className="lanes">{children}</div>
+    </div>
+  );
+}
 type Task = Model["Task"];
 type Column = Model["Column"];
 type Menu = { task: Task; y: number; expanded?: boolean };
@@ -123,59 +132,88 @@ export function CardGestures({
     }
   }
 
-  function start(id: string, event: ReactTouch) {
+  function start(event: ReactTouch<HTMLDivElement>) {
+    if (!matchMedia("(max-width: 760px)").matches) return;
     cancel.current?.();
     notify("");
-    const card = event.currentTarget as HTMLElement;
-    const task = tasks.find((t) => t.id === id);
     const origin = event.touches[0];
-    if (!task || !origin || event.touches.length !== 1) return;
-    const cid = task.placements.find((p) => p.board_id === bid)?.column_id;
+    const surface: HTMLDivElement = event.currentTarget;
+    const strip = surface.querySelector<HTMLElement>(".lanes");
+    const target = event.target as Element;
+    if (
+      !origin ||
+      !strip ||
+      event.touches.length !== 1 ||
+      target.closest(".swipe-confirm")
+    )
+      return;
+    // Lock the gesture to its starting zone, including the padding alongside a card.
+    const fraction = origin.clientX / window.innerWidth;
+    const edge = fraction <= 0.25 || fraction >= 0.75;
+    const bounds = strip.getBoundingClientRect();
+    const x = Math.max(
+      bounds.left + 24,
+      Math.min(origin.clientX, bounds.right - 24),
+    );
+    const card =
+      target.closest<HTMLElement>("[data-card-id]") ??
+      (edge && !target.closest("button,select,a")
+        ? document
+            .elementFromPoint(x, origin.clientY)
+            ?.closest<HTMLElement>("[data-card-id]")
+        : null);
+    const id = card?.dataset.cardId;
+    const task = tasks.find((t) => t.id === id);
     const list = columns.filter((c) => !c.backlog);
+    const cid = task?.placements.find((p) => p.board_id === bid)?.column_id;
     const index = list.findIndex((c) => c.id === cid);
-    if (index < 0) return;
     const prev = list[index - 1],
       next = list[index + 1];
-    // The inner card may still be sliding closed after the previous gesture.
-    const box = card.parentElement!.getBoundingClientRect();
-    const startX = (origin.clientX - box.left) / box.width;
-    // Keep the middle for paging. A full rightward swipe needs room on the left.
-    const edge = startX >= 2 / 3 || startX <= 0.2;
-    const closing = reveal?.source === id;
+    const frame = card?.parentElement;
+    const box = frame?.getBoundingClientRect();
+    const page = Math.round(strip.scrollLeft / strip.clientWidth);
+    const width = strip.clientWidth;
+    let pageDelta = 0;
+    const closing = !!id && reveal?.source === id;
     let pending: Column | undefined;
     let right = false;
     let full = false;
     revealAction(null);
     const controller = new AbortController();
     const options = { signal: controller.signal, passive: false };
-    let mode: "waiting" | "menu" | "swipe" = "waiting";
+    let mode: "waiting" | "menu" | "swipe" | "page" = "waiting";
     let action = "";
     let moved = false;
     const timer = window.setTimeout(() => {
-      if (closing) return;
+      if (closing || !task || !target.closest("[data-card-id]")) return;
       mode = "menu";
       show({ task, y: origin.clientY });
       navigator.vibrate?.(16);
     }, 360);
 
-    function stop() {
+    const stop = () => {
       clearTimeout(timer);
       controller.abort();
-      card.style.removeProperty("translate");
-      card.parentElement?.removeAttribute("data-swipe");
-      card.parentElement?.removeAttribute("data-ready");
-      card.parentElement?.removeAttribute("data-title");
+      if (mode === "page") {
+        strip.removeAttribute("data-paging");
+        strip.scrollTo({ left: width * (page + pageDelta) });
+      }
+      card?.style.removeProperty("translate");
+      frame?.removeAttribute("data-swipe");
+      frame?.removeAttribute("data-ready");
+      frame?.removeAttribute("data-title");
       cancel.current = undefined;
-    }
+    };
     function abort() {
+      pageDelta = 0;
       stop();
       show(undefined);
       highlight("");
     }
     cancel.current = abort;
-    card.addEventListener("touchcancel", abort, options);
+    surface.addEventListener("touchcancel", abort, options);
     window.addEventListener("blur", abort, options);
-    card.addEventListener(
+    surface.addEventListener(
       "touchmove",
       (e) => {
         const point = e.touches[0];
@@ -197,12 +235,18 @@ export function CardGestures({
         if (mode === "waiting") {
           if (Math.hypot(dx, dy) < 7) return;
           clearTimeout(timer);
-          // Leave vertical scrolling and center swipes to native scroll snapping.
-          if (!edge || Math.abs(dx) < Math.abs(dy) * 1.3 || !e.cancelable)
-            return stop();
-          mode = "swipe";
+          if (Math.abs(dx) < Math.abs(dy) * 1.3) return stop();
+          mode = edge ? "swipe" : "page";
         }
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
+        if (mode === "page") {
+          strip.dataset.paging = "true";
+          strip.scrollTo({ left: width * page - dx, behavior: "instant" });
+          pageDelta =
+            Math.abs(dx) >= Math.min(64, width * 0.18) ? -Math.sign(dx) : 0;
+          return;
+        }
+        if (!card || !frame || !box || !task) return;
         right = dx > 0;
         const target = right ? next : prev;
         const distance = Math.abs(dx) / box.width;
@@ -214,7 +258,6 @@ export function CardGestures({
           (right ? endX >= 0.8 : endX <= 0.2);
         pending = distance >= 0.085 && !closing ? target : undefined;
         card.style.translate = (target && !closing ? dx : dx * 0.18) + "px";
-        const frame = card.parentElement!;
         frame.dataset.swipe = dx > 0 ? "right" : "left";
         frame.dataset.ready = String(full && !!pending);
         frame.dataset.title = closing
@@ -225,12 +268,13 @@ export function CardGestures({
       },
       options,
     );
-    card.addEventListener(
+    surface.addEventListener(
       "touchend",
       (e) => {
         stop();
         if (mode === "waiting" && !closing) return;
         e.preventDefault();
+        if (!task || !id) return;
         if (mode === "menu") {
           if (moved) choose(action, task);
         } else if (pending) {
@@ -253,7 +297,7 @@ export function CardGestures({
   }
 
   return (
-    <CardTouch.Provider value={start}>
+    <BoardTouch.Provider value={start}>
       <Revealed.Provider value={reveal}>{children}</Revealed.Provider>
       {notice && (
         <div className="gesture-notice" role="status">
@@ -272,6 +316,6 @@ export function CardGestures({
           back={() => show({ ...menu, expanded: false })}
         />
       )}
-    </CardTouch.Provider>
+    </BoardTouch.Provider>
   );
 }
