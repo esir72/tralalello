@@ -98,3 +98,5 @@
 ✓ feature/vercel-deploy — демостенд на Vercel, Neon, приватный Blob, HTTP-обновления и удалённый MCP. [Решение и повторный деплой](adr/002-vercel.md).
 
 ✓ fix/ios-icon — иконка домашнего экрана iPhone и манифест приложения.
+
+✓ feature/mobile-card-drag — короткий свайп с подтверждением, полный свайп между краями карточки и меню действий по удержанию. Проверка — scripts/mobile_drag_check.py.

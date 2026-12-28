@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     def swipe(dx: int, dy: int) -> None:
         rect = lanes.nth(1).locator(".cards").bounding_box()
         assert rect
-        x, y = rect["x"] + rect["width"] * 0.8, rect["y"] + rect["height"] * 0.7
+        x, y = rect["x"] + rect["width"] * 0.55, rect["y"] + rect["height"] * 0.7
         for i in range(11):
             cdp.send(
                 "Input.dispatchTouchEvent",
@@ -84,7 +84,7 @@ with sync_playwright() as pw:
     swipe(0, -145)
     page.wait_for_function("document.querySelectorAll('.cards')[1].scrollTop>0")
     aligned(1)
-    swipe(-235, 0)
+    swipe(-182, 0)
     aligned(2)
     lanes.nth(2).get_by_label("Предыдущая колонка").click()
     aligned(1)
