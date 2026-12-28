@@ -7,25 +7,18 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouch,
 } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, ArrowRight, Archive, Expand, X } from "lucide-react";
+import { ActionFan, backlogTarget } from "./action-fan";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import type { Model } from "../shared/api";
-import { Meta } from "./properties";
 
-export const backlogTarget = "backlog-drop";
+export { backlogTarget };
 export const CardTouch = createContext<
   ((id: string, event: ReactTouch) => void) | null
 >(null);
 type Task = Model["Task"];
 type Column = Model["Column"];
-type Menu = {
-  task: Task;
-  top: number;
-  above: boolean;
-  prev?: Column;
-  next?: Column;
-};
+type Menu = { task: Task; y: number; expanded?: boolean };
 type Reveal = {
   source: string;
   target: Column;
@@ -107,8 +100,12 @@ export function CardGestures({
   }, [notice]);
 
   function choose(action: string, task: Task) {
-    show(undefined);
     highlight("");
+    if (action === "more") {
+      show((current) => current && { ...current, expanded: true });
+      return;
+    }
+    show(undefined);
     if (action === "open") {
       setSearch((old) => {
         const params = new URLSearchParams(old);
@@ -139,7 +136,8 @@ export function CardGestures({
     if (index < 0) return;
     const prev = list[index - 1],
       next = list[index + 1];
-    const box = card.getBoundingClientRect();
+    // The inner card may still be sliding closed after the previous gesture.
+    const box = card.parentElement!.getBoundingClientRect();
     const startX = (origin.clientX - box.left) / box.width;
     // Keep the middle for paging. A full rightward swipe needs room on the left.
     const edge = startX >= 2 / 3 || startX <= 0.2;
@@ -156,12 +154,8 @@ export function CardGestures({
     const timer = window.setTimeout(() => {
       if (closing) return;
       mode = "menu";
-      const above = box.top > 195;
-      const top = Math.max(
-        above ? 166 : 20,
-        Math.min(box.top, window.innerHeight - (above ? 160 : 290)),
-      );
-      show({ task, top, above, prev, next });
+      show({ task, y: origin.clientY });
+      navigator.vibrate?.(16);
     }, 360);
 
     function stop() {
@@ -194,7 +188,9 @@ export function CardGestures({
           const button = document
             .elementFromPoint(point.clientX, point.clientY)
             ?.closest<HTMLElement>("[data-action]");
-          action = button?.dataset.action ?? "";
+          action = button?.matches(":disabled")
+            ? ""
+            : (button?.dataset.action ?? "");
           highlight(action);
           return;
         }
@@ -265,71 +261,16 @@ export function CardGestures({
         </div>
       )}
       {menu && (
-        <Dialog.Root
-          open
-          onOpenChange={(open) => {
-            if (!open) choose("", menu.task);
-          }}
-        >
-          <Dialog.Portal>
-            <Dialog.Overlay className="veil gesture-veil" />
-            <Dialog.Content
-              className="card-actions"
-              style={{ top: menu.top }}
-              data-above={menu.above}
-              aria-describedby={undefined}
-              onOpenAutoFocus={(e) => e.preventDefault()}
-            >
-              <div className="card" data-priority={menu.task.priority}>
-                <Dialog.Title className="font-semibold line-clamp-2">
-                  {menu.task.title}
-                </Dialog.Title>
-                <div className="row">
-                  <small>#{menu.task.number}</small>
-                  <Meta task={menu.task} />
-                </div>
-                <Dialog.Close aria-label="Закрыть">
-                  <X />
-                </Dialog.Close>
-              </div>
-              <div className="action-fan">
-                {[
-                  {
-                    id: menu.prev?.id,
-                    label: menu.prev?.title ?? "Назад",
-                    Icon: ArrowLeft,
-                  },
-                  { id: "open", label: "Открыть", Icon: Expand },
-                  { id: backlogTarget, label: "Бэклог", Icon: Archive },
-                  {
-                    id: menu.next?.id,
-                    label: menu.next?.title ?? "Далее",
-                    Icon: ArrowRight,
-                  },
-                ].map(({ id, label, Icon }) => (
-                  <button
-                    type="button"
-                    key={id ?? label}
-                    disabled={!id}
-                    data-action={id}
-                    data-hover={hover === id}
-                    onClick={() => id && choose(id, menu.task)}
-                  >
-                    <span>
-                      <Icon />
-                    </span>
-                    <strong className="line-clamp-2">{label}</strong>
-                  </button>
-                ))}
-              </div>
-              {menu.task.due && (
-                <small className="due-hint">
-                  В бэклоге срок снимется на всех досках
-                </small>
-              )}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <ActionFan
+          task={menu.task}
+          bid={bid}
+          columns={columns.filter((c) => !c.backlog)}
+          y={menu.y}
+          expanded={!!menu.expanded}
+          hover={hover}
+          choose={(action) => choose(action, menu.task)}
+          back={() => show({ ...menu, expanded: false })}
+        />
       )}
     </CardTouch.Provider>
   );
