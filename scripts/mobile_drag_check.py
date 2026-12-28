@@ -60,12 +60,12 @@ with sync_playwright() as pw:
             touch("Start", 195, box["y"] + 24)
             expect(menu).to_be_visible()
 
-        def slide(end, start=265):
+        def slide(end, start=302, dy=0):
             box = card.bounding_box()
             y = box["y"] + 24
             touch("Start", start, y)
             for i in range(1, 11):
-                touch("Move", start + (end - start) * i / 10, y)
+                touch("Move", start + (end - start) * i / 10, y + dy * i / 10)
 
         def moved(i, release):
             with page.expect_response(
@@ -85,13 +85,20 @@ with sync_playwright() as pw:
         expect(page.locator(".sheet")).to_be_visible()
         page.keyboard.press("Escape")
         expect(page.locator(".sheet")).to_have_count(0)
-        slide(25, 195)
+        # The right margin and the rounded edge must not page, even with no previous lane.
+        for start in [387, 363, 294]:
+            slide(86, start, 32)
+            touch("End")
+            page.wait_for_timeout(300)
+            aligned(0)
+            expect(page.locator(".swipe-confirm")).to_have_count(0)
+        slide(25, 270)
         touch("End")
         aligned(1)
         lanes.nth(1).get_by_label("Предыдущая колонка").click()
         aligned(0)
         confirm = page.locator(".swipe-confirm")
-        slide(340)
+        slide(168, 4)
         touch("End")
         expect(confirm).to_contain_text(columns[1]["title"])
         assert (
@@ -123,19 +130,19 @@ with sync_playwright() as pw:
         aligned(0)
         lanes.first.get_by_label("Следующая колонка").click()
         aligned(1)
-        slide(160)
+        slide(206, 386)
         touch("End")
         expect(confirm).to_contain_text(columns[0]["title"])
         moved(0, confirm.tap)
         lanes.nth(1).get_by_label("Предыдущая колонка").click()
         aligned(0)
-        slide(350, 52)
+        slide(350, 27)
         expect(card).to_have_attribute("data-ready", "true")
         page.screenshot(path=local / "full-swipe.png")
         moved(1, lambda: touch("End"))
         lanes.first.get_by_label("Следующая колонка").click()
         aligned(1)
-        slide(42, 330)
+        slide(42, 363)
         moved(0, lambda: touch("End"))
         lanes.nth(1).get_by_label("Предыдущая колонка").click()
         aligned(0)

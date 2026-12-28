@@ -1,6 +1,7 @@
 import { taskNumber, useOpenSearch } from "../features/search";
 import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
+import { BoardLanes } from "../features/card-gestures";
 import { ColumnSwitcher } from "../features/column-switcher";
 import { ListView } from "./list-view";
 import {
@@ -292,7 +293,7 @@ export function Kanban({ bid }: { bid: string }) {
           tasks={tasks}
         />
       ) : (
-        <div className="lanes">
+        <BoardLanes>
           {cols.map((c, i) => (
             <Lane key={c.id} id={c.id}>
               <div className="row lanehead">
@@ -388,7 +389,7 @@ export function Kanban({ bid }: { bid: string }) {
             <Plus />
             Добавить колонку
           </Button>
-        </div>
+        </BoardLanes>
       )}
       {destination && (
         <NewTaskPanel bid={bid} column={destination} close={() => add("")} />

@@ -384,6 +384,9 @@ textarea {
   flex-direction: column;
   gap: 24px;
 }
+.lane-viewport {
+  display: contents;
+}
 .lanes {
   display: flex;
   align-items: flex-start;
@@ -796,7 +799,23 @@ input[type="radio"]:focus-visible {
     border: 0;
     background: transparent;
   }
+  .lane-viewport {
+    display: flex;
+    flex: 1;
+    min-height: 260px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .lane-viewport,
+  .lanes,
+  .cards {
+    touch-action: pan-y pinch-zoom;
+  }
+  .lanes[data-paging] {
+    scroll-snap-type: none;
+  }
   .lanes {
+    overflow-x: hidden;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
     scrollbar-width: none;

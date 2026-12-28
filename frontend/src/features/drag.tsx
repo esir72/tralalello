@@ -10,16 +10,11 @@ import {
   useDraggable,
   pointerWithin,
 } from "@dnd-kit/core";
-import { useContext, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { GripVertical, Archive } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { api, cache, type Model } from "../shared/api";
-import {
-  CardGestures,
-  CardTouch,
-  SwipeAction,
-  backlogTarget,
-} from "./card-gestures";
+import { CardGestures, SwipeAction, backlogTarget } from "./card-gestures";
 import { ensureBacklog } from "./backlog";
 import { Problem } from "../shared/ui";
 
@@ -39,15 +34,14 @@ function DragItem({
     data: { kind: lane ? "column" : "task" },
   });
   const { setNodeRef: drop, isOver } = useDroppable({ id });
-  const touch = useContext(CardTouch);
   const drag: React.HTMLAttributes<HTMLElement> = {
     ...attributes,
     ...listeners,
   };
   if (!lane) {
     drag.onTouchStart = (event: React.TouchEvent) => {
-      if (matchMedia("(max-width: 760px)").matches) touch?.(id, event);
-      else listeners?.onTouchStart?.(event);
+      if (!matchMedia("(max-width: 760px)").matches)
+        listeners?.onTouchStart?.(event);
     };
   }
   return (
@@ -62,6 +56,7 @@ function DragItem({
       {!lane && <SwipeAction id={id} />}
       <div
         className={lane ? "lane-body" : ""}
+        data-card-id={lane ? undefined : id}
         ref={setNodeRef}
         {...(lane ? {} : drag)}
       >
