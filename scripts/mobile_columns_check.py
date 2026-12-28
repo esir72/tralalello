@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         data={k: user[k] for k in ("email", "password")},
     ).ok
     page.goto(api.removesuffix("/api/v1") + "/boards")
+    page.get_by_role("button", name="Завершить обучение").click()
     page.locator(".tile").filter(has_text="Продуктовый спринт").click()
     page.locator(".card").first.wait_for()
     lanes = page.locator(".lane")

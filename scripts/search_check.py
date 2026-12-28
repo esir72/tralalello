@@ -28,6 +28,7 @@ with sync_playwright() as pw:
     )
     url = api.removesuffix("/api/v1") + "/boards/" + other["id"]
     page.goto(url)
+    page.get_by_role("button", name="Завершить обучение").click()
     local_field = page.get_by_label("Поиск на доске", exact=True)
     local_field.fill("#" + number)
     local_field.press("Enter")
