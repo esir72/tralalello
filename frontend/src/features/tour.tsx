@@ -13,7 +13,7 @@ type Step = {
   text: string;
   action?: string;
   target: string;
-  practice?: "swipe" | "hold" | "done";
+  practice?: "drag" | "swipe" | "hold" | "done";
 };
 type Spot = {
   node: HTMLElement;
@@ -94,11 +94,21 @@ function steps(mobile: boolean, home: boolean): Step[] {
             {
               target: "task",
               title: "Всё о задаче",
-              text: "Откройте карточку, чтобы задать срок, обсудить задачу или добавить её на другую доску. Для смены этапа перетащите карточку мышью.",
+              text: "Откройте карточку, чтобы задать срок, обсудить задачу или добавить её на другую доску.",
               action: "Открыть задачу",
             },
           ]
         : []),
+    ...(!mobile
+      ? ([
+          {
+            target: "practice-drag",
+            practice: "drag",
+            title: "Перетащите карточку",
+            text: "Зажмите учебную карточку левой кнопкой мыши, перенесите в «В работе» и отпустите. Ваши задачи останутся на месте.",
+          },
+        ] satisfies Step[])
+      : []),
     ...(mobile && visible("switch")?.matches(":enabled")
       ? [
           {
