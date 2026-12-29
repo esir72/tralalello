@@ -41,7 +41,7 @@ with sync_playwright() as pw:
             expect(tip.locator("h2")).to_have_text(title)
             page.wait_for_timeout(270)
             if number:
-                total = 9 if mobile else 6
+                total = 9 if mobile else 7
                 expect(tip.locator("strong.grow")).to_have_text(
                     f"Шаг {number} из {total}"
                 )
@@ -51,7 +51,9 @@ with sync_playwright() as pw:
             if shot:
                 page.screenshot(path=local / f"tour-{width}-{shot}.png")
             if page.locator(".practice").count():
-                expect(page.locator(".practice-stage")).to_be_in_viewport(ratio=0.99)
+                expect(
+                    page.locator(".practice-stage, .sample-board")
+                ).to_be_in_viewport(ratio=0.99)
                 expect(tip).to_be_in_viewport(ratio=0.99)
                 return
             assert tip.evaluate("""el=>{
@@ -128,6 +130,31 @@ with sync_playwright() as pw:
             primary()
             expect(page.locator(".sheet")).to_be_visible()
             page.keyboard.press("Escape")
+            step("Перетащите карточку", "desktop-drag")
+            sample = page.locator(".sample-card")
+            dest = page.locator(".sample-lane").last
+            sample.hover()
+            page.mouse.down()
+            box = dest.bounding_box()
+            page.mouse.move(box["x"] + 100, box["y"] + 65, steps=15)
+            page.mouse.up()
+            expect(dest.locator(".sample-card")).to_be_visible()
+            expect(page.locator(".sample-board")).to_contain_text("Получилось")
+            page.wait_for_timeout(100)
+            sample.focus()
+            page.keyboard.press("Space")
+            expect(sample).to_have_attribute("data-dragging", "true")
+            page.wait_for_timeout(80)
+            page.keyboard.press("ArrowLeft")
+            expect(page.locator(".sample-lane").first).to_have_attribute(
+                "data-over", "true"
+            )
+            page.keyboard.press("Space")
+            expect(
+                page.locator(".sample-lane").first.locator(".sample-card")
+            ).to_be_visible()
+            page.wait_for_timeout(100)
+            primary()
         step("Те же задачи списком", "list")
         page.locator("[data-tour=list]").click()
         step("Куда складывать идеи", "backlog")

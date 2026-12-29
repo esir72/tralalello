@@ -1,3 +1,4 @@
+import { DesktopPractice } from "./desktop-practice";
 import * as D from "@radix-ui/react-dialog";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
@@ -29,7 +30,7 @@ export function Practice({
   finish,
   children,
 }: {
-  mode: "swipe" | "hold" | "done";
+  mode: "drag" | "swipe" | "hold" | "done";
   next: () => void;
   finish: () => void;
   children: ReactNode;
@@ -83,13 +84,15 @@ export function Practice({
       });
   }
   useLayoutEffect(() => {
-    if (!ready) return;
+    if (!ready || mode === "drag") return;
     locate();
     const observer = new ResizeObserver(locate);
     observer.observe(stage.current!);
     return () => observer.disconnect();
   }, [column, backlog, mode, ready]);
   if (!ready) return null;
+  if (mode === "drag")
+    return <DesktopPractice finish={finish}>{children}</DesktopPractice>;
   const pages = backlog ? [{ id: backlogTarget, title: "Бэклог" }] : columns;
   return (
     <D.Root
