@@ -1,0 +1,151 @@
+@media (max-width: 760px) {
+  /* Each page scrolls in its own container. Leave the final action above the dock. */
+  .shell .workspace,
+  .boardspace .cards,
+  .boardspace .listview {
+    padding-bottom: calc(var(--nav-height) + 10px);
+    scroll-padding-bottom: calc(var(--nav-height) + 10px);
+  }
+  .shell .workspace:has(.boardspace) {
+    padding-bottom: 0;
+  }
+  .boardspace .lanes {
+    padding-bottom: 0;
+  }
+  .shell .bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: var(--dock-gap);
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Leave room for edge swipes outside the touch target. */
+    width: min(460px, calc(100% - 40px));
+    height: var(--dock-size);
+    padding: 5px;
+    border-radius: 40px;
+    background: #f5faff;
+    box-shadow:
+      inset 0 1.5px 1px #fff,
+      inset 0 -1px 2px #629bce55,
+      inset 0 0 0 1px #ffffffc9,
+      0 3px 7px #113b6112,
+      0 10px 28px #164c802b;
+  }
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
+    .shell .bottom-nav {
+      background:
+        linear-gradient(
+          160deg,
+          #ffffff82,
+          transparent 40%,
+          #a9d8ff28 76%,
+          #ffffff77
+        ),
+        #f4faff63;
+      -webkit-backdrop-filter: saturate(180%) blur(12px);
+      backdrop-filter: saturate(180%) blur(12px);
+    }
+  }
+  /* A single moving lens keeps the highlight continuous between sections. */
+  .bottom-nav::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc(25% - 2.5px);
+    border-radius: inherit;
+    background: linear-gradient(155deg, #ffffff99, #80c4ff55 52%, #a7d6ff88);
+    box-shadow:
+      inset 0 1px 1px white,
+      inset 0 -1px 2px #0575c633,
+      0 1px 4px #235e9d1c;
+    transform: translateX(var(--offset, 0%));
+  }
+  .bottom-nav:has(> [href="/inbox"][aria-current="page"]) {
+    --offset: 100%;
+  }
+  .bottom-nav:has(> [href="/mine"][aria-current="page"]) {
+    --offset: 200%;
+  }
+  .bottom-nav:has(> .searchbutton:active)::before {
+    transform: translateX(300%);
+  }
+  .shell .bottom-nav > a,
+  .shell .bottom-nav > .searchbutton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    position: relative;
+    border-radius: 32px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.25;
+    font-weight: 550;
+    color: #224261;
+    background: transparent;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav .lucide {
+    height: 22px;
+    width: 22px;
+  }
+  .shell .bottom-nav > [aria-current="page"],
+  .shell .bottom-nav > :active {
+    color: #005db6;
+    font-weight: 660;
+  }
+  .bottom-nav .grow {
+    flex: none;
+  }
+  .bottom-nav a small {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    font-size: 10px;
+    text-align: center;
+    padding: 2px 4px;
+    min-width: 17px;
+    color: white;
+    background: var(--color-ocean);
+    box-shadow: 0 0 0 1.5px #f4fbff;
+    border-radius: 10px;
+  }
+  .bottom-nav .searchbutton small {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bottom-nav::before {
+      transition:
+        transform 0.39s cubic-bezier(0.22, 1.22, 0.42, 1),
+        scale 0.23s ease;
+    }
+    .bottom-nav:has(> :active)::before {
+      scale: 1.04 0.94;
+    }
+    .shell .bottom-nav > :is(a, button) {
+      transition:
+        scale 0.18s ease,
+        color 0.2s ease;
+    }
+    .shell .bottom-nav > :is(a, button):active {
+      scale: 0.92;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .shell .bottom-nav {
+      background: #f5faff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .bottom-nav::before {
+      background: #c9e6ff;
+    }
+  }
+}
