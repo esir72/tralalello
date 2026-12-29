@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     expect(page.locator(".sheet [name=title]")).to_have_value(task["title"])
     page.keyboard.press("Escape")
     page.set_viewport_size({"width": 360, "height": 800})
-    page.locator(".mobilebar .searchbutton").click()
+    page.locator(".bottom-nav .searchbutton").click()
     expect(hits.first).to_be_visible()
     assert page.locator(".modal a small").evaluate_all(
         """els=>els.length>0&&els.every(el=>el.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)"""

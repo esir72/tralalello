@@ -64,7 +64,7 @@ export function Boards({ user }: { user: Model["User"] }) {
   const create = () => set("new");
   const [deleting, confirmDelete] = useState<Board | null>(null);
 
-  const nav = (
+  const shortcuts = (
     <>
       <InboxLink />
       <NavLink
@@ -76,6 +76,10 @@ export function Boards({ user }: { user: Model["User"] }) {
         <SquareCheck />
         Мои задачи
       </NavLink>
+    </>
+  );
+  const nav = (
+    <>
       <div className="row mt-4 pl-2">
         <small className="grow">Мои доски</small>
         <Button aria-label="Новая доска" onClick={create}>
@@ -155,7 +159,7 @@ export function Boards({ user }: { user: Model["User"] }) {
     </>
   );
   return (
-    <Layout user={user} nav={nav}>
+    <Layout user={user} nav={nav} shortcuts={shortcuts}>
       {error ? (
         <Problem error={error} />
       ) : isLoading ? (
