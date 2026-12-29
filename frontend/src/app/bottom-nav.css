@@ -71,9 +71,6 @@
   .bottom-nav:has(> [href="/mine"][aria-current="page"]) {
     --offset: 200%;
   }
-  .bottom-nav:has(> .searchbutton:active)::before {
-    transform: translateX(300%);
-  }
   .shell .bottom-nav > a,
   .shell .bottom-nav > .searchbutton {
     display: flex;
@@ -122,20 +119,10 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .bottom-nav::before {
-      transition:
-        transform 0.39s cubic-bezier(0.22, 1.22, 0.42, 1),
-        scale 0.23s ease;
-    }
-    .bottom-nav:has(> :active)::before {
-      scale: 1.04 0.94;
+      transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.32, 1);
     }
     .shell .bottom-nav > :is(a, button) {
-      transition:
-        scale 0.18s ease,
-        color 0.2s ease;
-    }
-    .shell .bottom-nav > :is(a, button):active {
-      scale: 0.92;
+      transition: color 0.16s ease;
     }
   }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

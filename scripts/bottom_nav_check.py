@@ -41,6 +41,23 @@ with sync_playwright() as pw:
         box = button.bounding_box()
         assert box["y"] + box["height"] <= nav.bounding_box()["y"] + 1
     page.set_viewport_size({"width": 390, "height": 844})
+    # Capture transient states too: an input focused for a single frame
+    # can already start opening the phone keyboard.
+    page.evaluate("""() => {
+      window.tabIssues = [];
+      const dock = document.querySelector('.bottom-nav');
+      const top = dock.getBoundingClientRect().top;
+      function check() {
+        if (document.querySelector('input:focus,textarea:focus,[role=dialog]'))
+          tabIssues.push("unexpected input or dialog");
+        if (document.querySelector("main").textContent.includes("Загрузка…"))
+          tabIssues.push("loading flash");
+        if (Math.abs(dock.getBoundingClientRect().top-top)>1)
+          tabIssues.push("moving dock");
+        window.tabFrame = requestAnimationFrame(check);
+      }
+      check();
+    }""")
     for path in ("/inbox", "/mine", "/boards"):
         link = nav.locator(f'a[href="{path}"]')
         link.tap()
@@ -51,6 +68,11 @@ with sync_playwright() as pw:
           const lens=new DOMMatrix(getComputedStyle(n,'::before').transform)
           return Math.abs(lens.m41+5-active.offsetLeft)<1
         }""")
+    for path in ("/mine", "/inbox", "/boards") * 2:
+        nav.locator(f'a[href="{path}"]').tap()
+    expect(nav.locator('[aria-current="page"]')).to_have_text("Доски")
+    issues = page.evaluate("() => {cancelAnimationFrame(tabFrame); return tabIssues}")
+    assert not issues, set(issues)
     nav.locator(".searchbutton").tap()
     expect(page.get_by_label("Поиск", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
