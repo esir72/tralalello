@@ -37,3 +37,85 @@
 .gallery .tile {
   align-content: start;
 }
+
+.card:has(.card-badges),
+.listrow:has(.card-badges) {
+  background: linear-gradient(115deg, #eef8ff, white 84%);
+  border-color: #70bdf8;
+  box-shadow: inset 3px 0 #258be8;
+}
+.card-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.card-badges > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  color: #085ea5;
+  background: #d8edff;
+}
+.card-badges > span.fresh {
+  color: white;
+  background: #096ac7;
+}
+.card-badges > span.replies {
+  background: #e8e4ff;
+  color: #5742a5;
+}
+.card-badges > span svg {
+  height: 14px;
+  width: 14px;
+}
+.btn.updates-button {
+  position: relative;
+  background: #e0f1ff;
+  color: #06599c;
+  gap: 7px;
+}
+.btn.updates-button b {
+  border-radius: 1rem;
+  background: #096ac7;
+  color: white;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.updates-list {
+  display: grid;
+  min-height: 0;
+  overflow: auto;
+  gap: 6px;
+}
+.updates-list a {
+  display: grid;
+  padding: 10px 12px;
+  gap: 5px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  background: #f4f9ff;
+}
+.updates-list a:hover {
+  background: #e7f4ff;
+}
+@media (max-width: 760px) {
+  .btn.updates-button {
+    padding: 0;
+    margin-inline: 4px;
+  }
+  .updates-button > span {
+    display: none;
+  }
+  .updates-button b {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+  }
+}

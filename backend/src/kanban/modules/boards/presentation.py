@@ -14,6 +14,7 @@ from kanban.modules.boards.application import (
     EnsureBacklog,
     Invite,
     Kick,
+    ListActivity,
     ListBoards,
     ListColumns,
     ListLinks,
@@ -26,6 +27,7 @@ from kanban.modules.boards.application import (
 )
 from kanban.modules.boards.domain import (
     Board,
+    CardActivity,
     Column,
     CreatedLink,
     Invitation,
@@ -63,14 +65,21 @@ async def list_boards(
     return await action.execute()
 
 
+@router.get("/boards/{bid}/activity")
+async def list_activity(action: FromDishka[ListActivity], bid: UUID) -> list[CardActivity]:
+    """Unread changes on this board, grouped by task, newest first."""
+    return await action.execute(bid)
+
+
 class SeenData(BaseModel):
+    task_id: UUID | None = None
     through: AwareDatetime
 
 
 @router.post("/boards/{bid}/seen")
 async def mark_seen(action: FromDishka[MarkBoardSeen], bid: UUID, data: SeenData) -> None:
-    """Acknowledge this member's activity up to latest_activity from GET /boards."""
-    await action.execute(bid, data.through)
+    """Acknowledge one task (task_id) or the board up to latest_activity."""
+    await action.execute(bid, data.through, data.task_id)
 
 
 @router.post("/boards")

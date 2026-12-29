@@ -1,4 +1,8 @@
-import { Activity } from "../features/board-activity";
+import {
+  Activity,
+  UpdatesButton,
+  useUpdates,
+} from "../features/board-activity";
 import { Mine } from "./mine";
 import { SquareCheck, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -340,6 +344,7 @@ function Workspace({
 }) {
   const { id } = useParams();
   const board = boards.find((b) => b.id === id);
+  const updates = useUpdates(board?.id);
 
   useEffect(() => {
     if (board) localStorage.setItem("board:" + user.id, board.id);
@@ -354,6 +359,9 @@ function Workspace({
     <section className="boardspace" key={board.id}>
       <header className="row flex-wrap">
         <h1 className="grow">{board.title}</h1>
+        {updates.data?.size ? (
+          <UpdatesButton bid={board.id} updates={updates.data} />
+        ) : null}
         <Members board={board} user={user} />
         {board.owner && (
           <Menu
@@ -366,7 +374,8 @@ function Workspace({
         )}
       </header>
 
-      <Kanban bid={board.id} latest={board.latest_activity} />
+      <Problem error={updates.error} />
+      <Kanban bid={board.id} updates={updates.data} />
     </section>
   );
 }

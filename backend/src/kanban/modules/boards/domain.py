@@ -18,6 +18,15 @@ class Board:
     latest_activity: datetime | None
 
 
+@dataclass(frozen=True)
+class CardActivity:
+    task_id: UUID
+    new_tasks: int
+    new_comments: int
+    new_files: int
+    latest_activity: datetime
+
+
 class BoardAccessPolicy:
     @staticmethod
     def require(role: bool | None, owner: bool = False) -> None:

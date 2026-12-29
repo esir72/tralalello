@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from kanban.modules.boards.domain import (
     Board,
+    CardActivity,
     Column,
     ColumnOccupied,
     CreatedLink,
@@ -35,27 +36,34 @@ class SqlBoardsStore:
     async def boards(self, uid: UUID) -> list[Board]:
         rows = await self.db.execute(
             text("""SELECT b.id,b.title,b.color,b.icon,m.owner,
- count(*) FILTER (WHERE a.kind='task'),count(*) FILTER (WHERE a.kind='comment'),
- count(*) FILTER (WHERE a.kind='file'),max(a.at)
+ coalesce(sum(a.new_tasks),0)::bigint,coalesce(sum(a.new_comments),0)::bigint,
+ coalesce(sum(a.new_files),0)::bigint,max(a.latest_activity)
  FROM board_members m JOIN boards b ON b.id=m.board_id
- LEFT JOIN LATERAL (
-    SELECT 'task' AS kind,p.added_at AS at FROM placements p
-    WHERE p.board_id=m.board_id AND p.added_by<>m.user_id AND p.added_at>m.seen_through
-    UNION ALL
-    SELECT 'comment',c.created FROM placements p JOIN comments c USING(task_id)
-    WHERE p.board_id=m.board_id AND c.author_id<>m.user_id
-      AND c.created>greatest(p.added_at,m.seen_through)
-    UNION ALL
-    SELECT 'file',f.created FROM placements p JOIN attachments f USING(task_id)
-    WHERE p.board_id=m.board_id AND f.uploader<>m.user_id
-      AND f.created>greatest(p.added_at,m.seen_through)
- ) a ON true
+ LEFT JOIN card_activity a USING(board_id,user_id)
  WHERE m.user_id=:uid GROUP BY b.id,m.owner ORDER BY b.created"""),
             dict(uid=uid),
         )
         return [Board(*row) for row in rows]
 
-    async def mark_seen(self, bid: UUID, uid: UUID, through: datetime) -> None:
+    async def activity(self, bid: UUID, uid: UUID) -> list[CardActivity]:
+        rows = await self.db.execute(
+            text("""SELECT task_id,new_tasks,new_comments,new_files,latest_activity
+ FROM card_activity WHERE user_id=:uid AND board_id=:bid ORDER BY latest_activity DESC"""),
+            dict(bid=bid, uid=uid),
+        )
+        return [CardActivity(*row) for row in rows]
+
+    async def mark_seen(self, bid: UUID, uid: UUID, through: datetime, tid: UUID | None) -> None:
+        if tid is not None:
+            await self.db.execute(
+                text("""INSERT INTO card_reads(board_id,user_id,task_id,seen_through)
+ SELECT board_id,:uid,task_id,least(:through,now()) FROM placements
+ WHERE board_id=:bid AND task_id=:tid
+ ON CONFLICT(board_id,user_id,task_id) DO UPDATE SET seen_through=excluded.seen_through
+ WHERE card_reads.seen_through<excluded.seen_through"""),
+                dict(bid=bid, uid=uid, tid=tid, through=through),
+            )
+            return
         # Keep events newer than the client's snapshot and ignore stale acknowledgments.
         await self.db.execute(
             text("""UPDATE board_members SET seen_through=least(:through,now())

@@ -5,6 +5,7 @@ from uuid import UUID
 from kanban.modules.boards.domain import (
     Board,
     BoardAccessPolicy,
+    CardActivity,
     Column,
     CreatedLink,
     Invitation,
@@ -23,7 +24,10 @@ class BoardsStore(Protocol):
     async def preview_link(self, code: str, uid: UUID) -> Invitation: ...
     async def accept_link(self, code: str, uid: UUID) -> UUID: ...
     async def access(self, bid: UUID, uid: UUID) -> bool | None: ...
-    async def mark_seen(self, bid: UUID, uid: UUID, through: datetime) -> None: ...
+    async def activity(self, bid: UUID, uid: UUID) -> list[CardActivity]: ...
+    async def mark_seen(
+        self, bid: UUID, uid: UUID, through: datetime, tid: UUID | None
+    ) -> None: ...
     async def boards(self, uid: UUID) -> list[Board]: ...
     async def create(self, uid: UUID, title: str, color: str, icon: str) -> UUID: ...
     async def edit(self, bid: UUID, title: str, color: str, icon: str) -> None: ...
@@ -64,11 +68,17 @@ DEFAULT_COLUMNS = (
 )
 
 
+class ListActivity(Action):
+    async def execute(self, bid: UUID) -> list[CardActivity]:
+        BoardAccessPolicy.require(await self.store.access(bid, self.uid))
+        return await self.store.activity(bid, self.uid)
+
+
 class MarkBoardSeen(Action):
-    async def execute(self, bid: UUID, through: datetime) -> None:
+    async def execute(self, bid: UUID, through: datetime, tid: UUID | None) -> None:
         async with self.uow.transaction():
             BoardAccessPolicy.require(await self.store.access(bid, self.uid))
-            await self.store.mark_seen(bid, self.uid, through)
+            await self.store.mark_seen(bid, self.uid, through, tid)
 
 
 class CreateBoard(Action):

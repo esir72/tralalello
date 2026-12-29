@@ -1,3 +1,4 @@
+import { useCardVisit } from "../features/board-activity";
 import { Attachments, PendingFiles, upload } from "../features/attachments";
 import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
@@ -7,7 +8,11 @@ import { Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Button, Field, Dialog, DialogCancel, Problem } from "../shared/ui";
 import { Locations } from "../features/locations";
-type BoardContext = { bid: string; columns: Model["Column"][] };
+type BoardContext = {
+  through?: string;
+  bid: string;
+  columns: Model["Column"][];
+};
 export function TaskPanel({
   tid,
   close,
@@ -49,6 +54,7 @@ function Details({
   close: () => void;
 }) {
   const [task] = useState(initial);
+  useCardVisit(board?.bid, task.id, board?.through);
   const [plan, setPlan] = useState(false);
   const placement =
     board &&
