@@ -12,6 +12,10 @@ class Board:
     color: str
     icon: str
     owner: bool
+    new_tasks: int
+    new_comments: int
+    new_files: int
+    latest_activity: datetime | None
 
 
 class BoardAccessPolicy:

@@ -1,3 +1,4 @@
+import { useBoardVisit } from "../features/board-activity";
 import { taskNumber, useOpenSearch } from "../features/search";
 import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
@@ -36,7 +37,13 @@ const palette = [
   "#298365",
   "#c55350",
 ];
-export function Kanban({ bid }: { bid: string }) {
+export function Kanban({
+  bid,
+  latest,
+}: {
+  bid: string;
+  latest: string | null;
+}) {
   const params = { path: { bid } };
   const key = ["board", bid];
   const refresh = async () => {
@@ -80,6 +87,7 @@ export function Kanban({ bid }: { bid: string }) {
     queryFn: async () =>
       (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
   });
+  useBoardVisit(bid, cards.isSuccess && !isLoading && !error ? latest : null);
   const all = cards.data ?? [];
   const list = search.get("view") === "list";
   const planning = search.get("view") === "backlog";

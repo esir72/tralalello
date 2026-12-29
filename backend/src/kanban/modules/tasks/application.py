@@ -27,7 +27,7 @@ class TasksStore(Protocol):
     async def backlog_id(self, bid: UUID) -> UUID | None: ...
     async def clear_due(self, tid: UUID) -> None: ...
     async def create(self, uid: UUID, title: str) -> UUID: ...
-    async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None: ...
+    async def attach(self, tid: UUID, bid: UUID, cid: UUID, uid: UUID) -> None: ...
     async def edit(
         self,
         tid: UUID,
@@ -82,7 +82,7 @@ class CreateTask(Action):
         async with self.uow.transaction():
             await self.store.board(bid, self.uid)
             tid = await self.store.create(self.uid, title)
-            await self.store.attach(tid, bid, cid)
+            await self.store.attach(tid, bid, cid, self.uid)
             if description or properties:
                 await self.store.edit(tid, title, description, 1, properties, self.uid)
                 if properties:
@@ -111,7 +111,7 @@ class AttachTask(Action):
         async with self.uow.transaction():
             await self.store.board(bid, self.uid)
             task = TaskAccessPolicy.require(await self.store.get(self.uid, tid), self.uid)
-            await self.store.attach(tid, bid, cid)
+            await self.store.attach(tid, bid, cid, self.uid)
             await self.clear_backlog_due(task, bid, cid)
 
 

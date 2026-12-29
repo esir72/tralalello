@@ -1,3 +1,4 @@
+from datetime import datetime
 from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import UUID
@@ -33,11 +34,34 @@ class SqlBoardsStore:
 
     async def boards(self, uid: UUID) -> list[Board]:
         rows = await self.db.execute(
-            text("""SELECT id,title,color,icon,owner
- FROM boards JOIN board_members ON board_id=id WHERE user_id=:uid ORDER BY created"""),
+            text("""SELECT b.id,b.title,b.color,b.icon,m.owner,
+ count(*) FILTER (WHERE a.kind='task'),count(*) FILTER (WHERE a.kind='comment'),
+ count(*) FILTER (WHERE a.kind='file'),max(a.at)
+ FROM board_members m JOIN boards b ON b.id=m.board_id
+ LEFT JOIN LATERAL (
+    SELECT 'task' AS kind,p.added_at AS at FROM placements p
+    WHERE p.board_id=m.board_id AND p.added_by<>m.user_id AND p.added_at>m.seen_through
+    UNION ALL
+    SELECT 'comment',c.created FROM placements p JOIN comments c USING(task_id)
+    WHERE p.board_id=m.board_id AND c.author_id<>m.user_id
+      AND c.created>greatest(p.added_at,m.seen_through)
+    UNION ALL
+    SELECT 'file',f.created FROM placements p JOIN attachments f USING(task_id)
+    WHERE p.board_id=m.board_id AND f.uploader<>m.user_id
+      AND f.created>greatest(p.added_at,m.seen_through)
+ ) a ON true
+ WHERE m.user_id=:uid GROUP BY b.id,m.owner ORDER BY b.created"""),
             dict(uid=uid),
         )
         return [Board(*row) for row in rows]
+
+    async def mark_seen(self, bid: UUID, uid: UUID, through: datetime) -> None:
+        # Keep events newer than the client's snapshot and ignore stale acknowledgments.
+        await self.db.execute(
+            text("""UPDATE board_members SET seen_through=least(:through,now())
+ WHERE board_id=:bid AND user_id=:uid AND seen_through<least(:through,now())"""),
+            dict(bid=bid, uid=uid, through=through),
+        )
 
     async def create(self, uid: UUID, title: str, color: str, icon: str) -> UUID:
         bid: UUID = (
