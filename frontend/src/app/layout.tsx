@@ -2,6 +2,7 @@ import { useNotifications } from "../features/notifications";
 import { SearchButton, SearchProvider } from "../features/search";
 import { Tokens } from "../features/tokens";
 import { useTour } from "../features/tour";
+import { useDockDrag } from "./use-dock-drag";
 import "./bottom-nav.css";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
@@ -28,6 +29,7 @@ export function Layout({
   nav?: ReactNode;
   shortcuts: ReactNode;
 }) {
+  const dockDrag = useDockDrag();
   const { offline, reconnecting } = useLive();
   const notice = (offline || reconnecting) && (
     <ConnectionNotice offline={offline} />
@@ -109,7 +111,11 @@ export function Layout({
           </Dialog>
         )}
         <main className="workspace">{children}</main>
-        <nav className="bottom-nav" aria-label="Основная навигация">
+        <nav
+          {...dockDrag}
+          className="bottom-nav"
+          aria-label="Основная навигация"
+        >
           <Link
             to="/boards"
             aria-current={
