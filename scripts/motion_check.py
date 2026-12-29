@@ -18,7 +18,6 @@ with sync_playwright() as pw:
         api + "/auth/login", headers={"X-Kanban": "web"}, data=demo["users"][0]
     ).ok
     page.goto(api.removesuffix("/api/v1") + "/boards")
-    page.get_by_role("button", name="Завершить обучение").click()
     for reduced in (False, True):
         page.emulate_media(reduced_motion="reduce" if reduced else "no-preference")
         page.locator('[data-tour="create-board"]').first.click()

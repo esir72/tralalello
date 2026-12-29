@@ -19,7 +19,6 @@ with sync_playwright() as pw:
         api + "/auth/login", headers=headers, data=demo["users"][0]
     ).ok
     page.goto(api.removesuffix("/api/v1") + "/boards")
-    page.get_by_label("Завершить обучение").tap()
     nav = page.locator(".bottom-nav")
     page.locator(".tile").first.tap()
     expect(page.locator(".lane").first).to_be_visible()

@@ -31,7 +31,6 @@ with sync_playwright() as pw:
             value:{writeText:async value=>{window.copied=value}}
         })""")
         owner.goto(base + "/boards/" + bid)
-        owner.get_by_role("button", name="Завершить обучение").click()
         owner.get_by_label("Пригласить", exact=True).click()
         create = owner.get_by_text("Создать ссылку", exact=True)
         create.click()

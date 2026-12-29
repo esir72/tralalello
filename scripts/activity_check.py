@@ -53,7 +53,6 @@ with sync_playwright() as pw:
         first, path, cid = create("Запуск продукта")
         second, other, cid2 = create("Редакция")
         page.goto(api.removesuffix("/api/v1") + "/boards")
-        page.get_by_role("button", name="Завершить обучение").click()
         link = page.locator(f'.tile[href="/boards/{first}"]')
         nav = page.locator(f'.navitem[href="/boards/{first}"]')
         expect(link.locator(".board-activity")).to_have_count(0)

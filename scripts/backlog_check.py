@@ -25,7 +25,6 @@ with sync_playwright() as pw:
     title = "Добавить быстрый ввод идей"
     try:
         page.goto(api.removesuffix("/api/v1") + "/boards/" + board)
-        page.get_by_role("button", name="Завершить обучение").click()
 
         def view(name):
             page.locator(".toggle").get_by_text(name, exact=True).click()

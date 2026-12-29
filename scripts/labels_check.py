@@ -49,7 +49,6 @@ with sync_playwright() as pw:
             assert request.post(path + "/tasks", headers=headers, data=data).ok
         page.set_viewport_size({"width": 1440, "height": 920})
         page.goto(api.removesuffix("/api/v1") + "/boards/" + board)
-        page.get_by_role("button", name="Завершить обучение").click()
         strips = page.locator(".label-strip")
         expect(strips).to_have_count(11)
         assert (
@@ -117,7 +116,6 @@ with sync_playwright() as pw:
             "background-color", "rgb(165, 138, 236)"
         )
         page.reload()
-        page.get_by_role("button", name="Завершить обучение").click()
         page.locator(".newtask").first.click()
         sheet.locator("[name=title]").fill("Подключить отчёты")
         sheet.get_by_text("Выбрать метки", exact=True).click()

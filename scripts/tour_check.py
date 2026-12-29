@@ -32,6 +32,12 @@ with sync_playwright() as pw:
         )
         page.goto(base + "/boards")
         tip = page.locator(".tour-tip")
+        expect(page.locator(".tile").first).to_be_visible()
+        page.wait_for_timeout(350)
+        expect(tip).to_have_count(0)
+        if mobile:
+            page.get_by_label("Открыть меню").click()
+        page.get_by_role("button", name="Обучение", exact=True).click()
 
         number = 0
 
@@ -192,7 +198,15 @@ with sync_playwright() as pw:
         api + "/auth/login", headers=headers, data=demo["users"][0]
     ).ok
     fresh.route("**/api/v1/boards", lambda route: route.fulfill(json=[]))
+    # Hide the real session until the signup form succeeds. No account is created.
+    fresh.route("**/api/v1/auth/me", lambda route: route.fulfill(status=401), times=1)
+    fresh.route("**/api/v1/auth/register", lambda route: route.fulfill(status=204))
     fresh.goto(base + "/boards")
+    fresh.get_by_role("button", name="Создать аккаунт").click()
+    fresh.locator('input[name="name"]').fill("Тест")
+    fresh.locator('input[type="email"]').fill(demo["users"][0]["email"])
+    fresh.locator('input[type="password"]').fill(demo["users"][0]["password"])
+    fresh.get_by_role("button", name="Зарегистрироваться").click()
     tip = fresh.locator(".tour-tip")
     expect(tip).to_contain_text("Создайте первую доску")
     tip.locator(".primary").click()
@@ -201,6 +215,16 @@ with sync_playwright() as pw:
     tip.get_by_text("Пропустить").click()
     fresh.reload()
     expect(fresh.get_by_text("Пока нет досок")).to_be_visible()
+    fresh.wait_for_timeout(350)
+    expect(tip).to_have_count(0)
+    fresh.get_by_label("Открыть меню").click()
+    fresh.get_by_role("button", name="Обучение", exact=True).click()
+    expect(tip).to_be_visible()
+    fresh.evaluate("localStorage.clear()")
+    fresh.set_viewport_size({"width": 1366, "height": 800})
+    fresh.reload()
+    expect(fresh.get_by_text("Пока нет досок")).to_be_visible()
+    fresh.wait_for_timeout(350)
     expect(tip).to_have_count(0)
     assert fresh.request.post(api + "/auth/logout", headers=headers).ok
     print("New account and skip OK")
