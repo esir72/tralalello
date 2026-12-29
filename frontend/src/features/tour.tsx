@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, useCallback } from "react";
 import { ArrowLeft, ArrowRight, CircleHelp, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../shared/ui";
+import { Practice } from "./tour-practice";
 import "./tour.css";
 
 const phone = () => matchMedia("(max-width:760px)").matches;
@@ -12,7 +13,7 @@ type Step = {
   text: string;
   action?: string;
   target: string;
-  zones?: boolean;
+  practice?: "swipe" | "hold" | "done";
 };
 type Spot = {
   node: HTMLElement;
@@ -67,28 +68,37 @@ function steps(mobile: boolean, home: boolean): Step[] {
         : "Сначала создайте этап работы. Позже вы сможете изменить его название и порядок.",
       action: "Открыть форму",
     },
-    ...(task
-      ? [
+    ...(mobile
+      ? ([
           {
-            target: "task",
-            title: mobile ? "Удерживайте карточку" : "Всё о задаче",
-            text: mobile
-              ? "Зажмите карточку для выбора колонки. Короткое касание откроет детали и комментарии."
-              : "Откройте карточку, чтобы задать срок, обсудить задачу или добавить её на другую доску. Для смены этапа перетащите карточку мышью.",
-            action: "Открыть задачу",
+            target: "practice-swipe",
+            practice: "swipe",
+            title: "Смахните карточку",
+            text: "Смахните от края к центру и нажмите «Перенести». Свайп через всю карточку перенесёт её сразу. Из центра листайте колонки.",
           },
-        ]
-      : []),
-    ...(mobile && add
-      ? [
           {
-            target: task ? "task" : "stage",
-            title: "Как работают свайпы",
-            zones: !!task,
-            text: "Из центра листайте колонки. С края карточки короткий свайп покажет кнопку переноса, а полный сразу переместит задачу.",
+            target: "practice-hold",
+            practice: "hold",
+            title: "Удерживайте карточку",
+            text: "Зажмите карточку и ведите палец к другой колонке. Отпустите на кружке или нажмите на него после зажатия.",
           },
-        ]
-      : []),
+          {
+            target: "practice-done",
+            practice: "done",
+            title: "Повторим жесты?",
+            text: "Попробуйте ещё раз или вернитесь к своей доске. Учебная карточка исчезнет, ваши задачи останутся на месте.",
+          },
+        ] satisfies Step[])
+      : task
+        ? [
+            {
+              target: "task",
+              title: "Всё о задаче",
+              text: "Откройте карточку, чтобы задать срок, обсудить задачу или добавить её на другую доску. Для смены этапа перетащите карточку мышью.",
+              action: "Открыть задачу",
+            },
+          ]
+        : []),
     ...(mobile && visible("switch")?.matches(":enabled")
       ? [
           {
@@ -193,6 +203,7 @@ function Coach({ home, finish }: { home: boolean; finish: () => void }) {
   }, [index, last, finish]);
 
   useLayoutEffect(() => {
+    if (current?.practice) return;
     // Wait for real board data and yield to any editor opened by a step.
     let frame = 0;
     let previous: HTMLElement | undefined;
@@ -247,6 +258,20 @@ function Coach({ home, finish }: { home: boolean; finish: () => void }) {
           : { node, x, y, width, height },
       );
     }
+    const strip =
+      current?.target === "switch"
+        ? visible("switch")?.closest(".lanes")
+        : null;
+    const initial = strip && Math.round(strip.scrollLeft / strip.clientWidth);
+    function switched() {
+      if (
+        strip &&
+        strip.clientWidth &&
+        Math.round(strip.scrollLeft / strip.clientWidth) !== initial
+      )
+        next();
+    }
+    strip?.addEventListener("scrollend", switched);
     const changes = new MutationObserver(schedule);
     changes.observe(document.body, {
       childList: true,
@@ -258,6 +283,7 @@ function Coach({ home, finish }: { home: boolean; finish: () => void }) {
     document.addEventListener("scroll", schedule, true);
     schedule();
     return () => {
+      strip?.removeEventListener("scrollend", switched);
       changes.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -330,7 +356,66 @@ function Coach({ home, finish }: { home: boolean; finish: () => void }) {
       document.removeEventListener("keydown", keydown, true);
     };
   }, [showing, spot, current, home, next, finish]);
-  if (!showing || !spot || !current) return null;
+  if (!current || (!current.practice && (!showing || !spot))) return null;
+  const panel = (
+    <div
+      key={current.target}
+      ref={tip}
+      className="tour-tip"
+      role="region"
+      aria-label="Обучение"
+      aria-live="polite"
+      tabIndex={-1}
+    >
+      <div className="row">
+        <img src="/shark-64.png" width="36" height="36" alt="" />
+        <strong className="grow">
+          {home
+            ? "Знакомство с Тралалелло"
+            : `Шаг ${index + 1} из ${plan.length}`}
+        </strong>
+        <Button aria-label="Завершить обучение" onClick={finish}>
+          <X />
+        </Button>
+      </div>
+      {!home && (
+        <div className="tour-progress">
+          {plan.map((_, i) => (
+            <i key={i} data-active={i <= index} />
+          ))}
+        </div>
+      )}
+      <h2>{current.title}</h2>
+      <p>{current.text}</p>
+      <div className="row">
+        {index > 0 && (
+          <Button aria-label="Предыдущий шаг" onClick={back}>
+            <ArrowLeft />
+          </Button>
+        )}
+        {current.action && (
+          <Button onClick={home || last ? finish : next}>
+            {home ? "Пропустить" : last ? "Готово" : "Далее"}
+          </Button>
+        )}
+        <Button
+          className="primary ml-auto"
+          onClick={() => (current.action ? spot?.node.click() : next())}
+        >
+          {current.action ??
+            (current.practice === "done" ? "На доску" : "Далее")}
+          <ArrowRight />
+        </Button>
+      </div>
+    </div>
+  );
+  if (current.practice)
+    return (
+      <Practice mode={current.practice} next={next} finish={finish}>
+        {panel}
+      </Practice>
+    );
+  if (!spot) return null;
   return (
     <>
       <div
@@ -342,63 +427,8 @@ function Coach({ home, finish }: { home: boolean; finish: () => void }) {
           width: spot.width + 10,
           height: spot.height + 10,
         }}
-      >
-        {current.zones && (
-          <div className="tour-zones">
-            <span>Задача</span>
-            <span>Колонки</span>
-            <span>Задача</span>
-          </div>
-        )}
-      </div>
-      <div
-        ref={tip}
-        className="tour-tip"
-        role="region"
-        aria-label="Обучение"
-        aria-live="polite"
-        tabIndex={-1}
-      >
-        <div className="row">
-          <img src="/shark-64.png" width="36" height="36" alt="" />
-          <strong className="grow">
-            {home
-              ? "Знакомство с Тралалелло"
-              : `Шаг ${index + 1} из ${plan.length}`}
-          </strong>
-          <Button aria-label="Завершить обучение" onClick={finish}>
-            <X />
-          </Button>
-        </div>
-        {!home && (
-          <div className="tour-progress">
-            {plan.map((_, i) => (
-              <i key={i} data-active={i <= index} />
-            ))}
-          </div>
-        )}
-        <h2>{current.title}</h2>
-        <p>{current.text}</p>
-        <div className="row">
-          {index > 0 && (
-            <Button aria-label="Предыдущий шаг" onClick={back}>
-              <ArrowLeft />
-            </Button>
-          )}
-          {current.action && (
-            <Button onClick={home || last ? finish : next}>
-              {home ? "Пропустить" : last ? "Готово" : "Далее"}
-            </Button>
-          )}
-          <Button
-            className="primary ml-auto"
-            onClick={() => (current.action ? spot.node.click() : next())}
-          >
-            {current.action ?? "Понятно"}
-            <ArrowRight />
-          </Button>
-        </div>
-      </div>
+      />
+      {panel}
     </>
   );
 }

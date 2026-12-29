@@ -61,12 +61,19 @@ export function CardGestures({
   tasks,
   columns,
   move,
+  onOpen,
   children,
 }: {
   bid: string;
   tasks: Task[];
   columns: Column[];
-  move: (source: string, destination: string, saved: () => void) => void;
+  onOpen?: () => void;
+  move: (
+    source: string,
+    destination: string,
+    saved: () => void,
+    gesture: "hold" | "swipe",
+  ) => void;
   children: ReactNode;
 }) {
   const [, setSearch] = useSearchParams();
@@ -108,7 +115,11 @@ export function CardGestures({
     return () => clearTimeout(timeout);
   }, [notice]);
 
-  function choose(action: string, task: Task) {
+  function choose(
+    action: string,
+    task: Task,
+    gesture: "hold" | "swipe" = "hold",
+  ) {
     highlight("");
     if (action === "more") {
       show((current) => current && { ...current, expanded: true });
@@ -116,6 +127,7 @@ export function CardGestures({
     }
     show(undefined);
     if (action === "open") {
+      if (onOpen) return onOpen();
       setSearch((old) => {
         const params = new URLSearchParams(old);
         params.set("task", task.id);
@@ -126,9 +138,14 @@ export function CardGestures({
         action === backlogTarget
           ? "Бэклог"
           : columns.find((c) => c.id === action)?.title;
-      move(task.id, action, () => {
-        if (title) notify("Перемещено в «" + title + "»");
-      });
+      move(
+        task.id,
+        action,
+        () => {
+          if (title) notify("Перемещено в «" + title + "»");
+        },
+        gesture,
+      );
     }
   }
 
@@ -279,7 +296,7 @@ export function CardGestures({
           if (moved) choose(action, task);
         } else if (pending) {
           const target = pending;
-          if (full) choose(target.id, task);
+          if (full) choose(target.id, task, "swipe");
           else
             revealAction({
               source: id,
@@ -287,7 +304,7 @@ export function CardGestures({
               right,
               confirm() {
                 revealAction(null);
-                choose(target.id, task);
+                choose(target.id, task, "swipe");
               },
             });
         }

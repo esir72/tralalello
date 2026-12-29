@@ -33,11 +33,27 @@ with sync_playwright() as pw:
         page.goto(base + "/boards")
         tip = page.locator(".tour-tip")
 
-        def step(title, shot=None):
+        number = 0
+
+        def step(title, shot=None, *, delta=1):
+            nonlocal number
+            number += delta
             expect(tip.locator("h2")).to_have_text(title)
             page.wait_for_timeout(270)
+            if number:
+                total = 9 if mobile else 6
+                expect(tip.locator("strong.grow")).to_have_text(
+                    f"Шаг {number} из {total}"
+                )
+                expect(tip.locator(".tour-progress [data-active=true]")).to_have_count(
+                    number
+                )
             if shot:
                 page.screenshot(path=local / f"tour-{width}-{shot}.png")
+            if page.locator(".practice").count():
+                expect(page.locator(".practice-stage")).to_be_in_viewport(ratio=0.99)
+                expect(tip).to_be_in_viewport(ratio=0.99)
+                return
             assert tip.evaluate("""el=>{
               const a=el.getBoundingClientRect(),b=document.querySelector('.tour-light').getBoundingClientRect()
               return a.right<=innerWidth && a.left>=0 && a.bottom<=innerHeight+1 && a.top>=0 &&
@@ -47,22 +63,71 @@ with sync_playwright() as pw:
         def primary():
             tip.locator(".primary").click()
 
-        step("Начнём с доски", "home")
+        step("Начнём с доски", "home", delta=0)
         primary()
         step("Добавьте задачу", "add")
         primary()
         expect(page.locator(".sheet")).to_be_visible()
         expect(tip).to_have_count(0)
         page.keyboard.press("Escape")
-        step("Удерживайте карточку" if mobile else "Всё о задаче", "task")
-        primary()
-        expect(page.locator(".sheet")).to_be_visible()
-        page.keyboard.press("Escape")
         if mobile:
-            step("Как работают свайпы", "zones")
+            step("Смахните карточку", "zones")
+            stage = page.locator(".practice-stage")
+            card = stage.locator("[data-card-id]")
+            cdp = page.context.new_cdp_session(page)
+
+            def touch(kind, x=None, y=None):
+                cdp.send(
+                    "Input.dispatchTouchEvent",
+                    {
+                        "type": "touch" + kind,
+                        "touchPoints": [] if x is None else [{"x": x, "y": y}],
+                    },
+                )
+
+            def swipe(start, end):
+                y = card.bounding_box()["y"] + 32
+                touch("Start", start, y)
+                for i in range(1, 9):
+                    touch("Move", start + (end - start) * i / 8, y)
+                touch("End")
+
+            swipe(width / 2, 36)
+            expect(stage.locator(".practice-page").nth(2)).to_be_in_viewport(ratio=0.98)
+            stage.locator(".practice-page").nth(2).get_by_role("button").tap()
+            expect(card).to_be_in_viewport(ratio=0.98)
+            swipe(40, 120)
+            expect(stage.locator(".swipe-confirm")).to_contain_text("Проверка")
+            stage.locator(".swipe-confirm").tap()
+            step("Удерживайте карточку", "task")
+            expect(stage.get_by_role("status")).to_contain_text("Проверка")
+            touch("Start", width / 2, card.bounding_box()["y"] + 30)
+            menu = page.locator(".card-actions")
+            expect(menu).to_be_visible()
+            touch("End")
+            menu.get_by_text("Готово", exact=True).tap()
+            step("Повторим жесты?")
+            expect(stage.get_by_role("status")).to_contain_text("Готово")
+            swipe(width - 36, 34)
+            expect(stage.get_by_role("status")).to_contain_text("Проверка")
+            tip.get_by_label("Предыдущий шаг").click()
+            step("Удерживайте карточку", delta=-1)
+            primary()
+            step("Повторим жесты?")
             primary()
             step("Смените колонку", "switch")
+            if width == 390:
+                touch("Start", width / 2, 610)
+                for x in range(width // 2, 32, -14):
+                    touch("Move", x, 610)
+                touch("End")
+            else:
+                primary()
+        else:
+            step("Всё о задаче", "task")
             primary()
+            expect(page.locator(".sheet")).to_be_visible()
+            page.keyboard.press("Escape")
         step("Те же задачи списком", "list")
         page.locator("[data-tour=list]").click()
         step("Куда складывать идеи", "backlog")
@@ -79,6 +144,7 @@ with sync_playwright() as pw:
         if mobile:
             page.get_by_label("Открыть меню").click()
         page.get_by_role("button", name="Обучение", exact=True).click()
+        number = 0
         step("Добавьте задачу")
         page.keyboard.press("Escape")
         expect(tip).to_have_count(0)
