@@ -743,8 +743,59 @@ export interface components {
       title: string;
       /** Color */
       color: string;
-      /** Icon */
-      icon: string;
+      /**
+       * Icon
+       * @enum {string}
+       */
+      icon:
+        | "layers"
+        | "rocket"
+        | "box"
+        | "briefcase"
+        | "clipboardlist"
+        | "users"
+        | "target"
+        | "calendar"
+        | "chartpie"
+        | "folderkanban"
+        | "presentation"
+        | "handshake"
+        | "codexml"
+        | "laptop"
+        | "smartphone"
+        | "database"
+        | "server"
+        | "cloud"
+        | "bot"
+        | "bug"
+        | "terminal"
+        | "cpu"
+        | "globe"
+        | "wrench"
+        | "leaf"
+        | "house"
+        | "plane"
+        | "bike"
+        | "music"
+        | "bookopen"
+        | "camera"
+        | "palette"
+        | "coffee"
+        | "graduationcap"
+        | "gamepad2"
+        | "shoppingbag"
+        | "star"
+        | "heart"
+        | "flame"
+        | "zap"
+        | "lightbulb"
+        | "flag"
+        | "trophy"
+        | "gem"
+        | "sparkles"
+        | "compass"
+        | "sun"
+        | "moon";
     };
     /** Body_upload_api_v1_tasks__tid__attachments_post */
     Body_upload_api_v1_tasks__tid__attachments_post: {
