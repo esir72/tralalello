@@ -96,6 +96,13 @@ class SqlTasksStore:
             dict(tid=tid),
         )
 
+    async def add_label(self, uid: UUID, bid: UUID | None, name: str, color: str) -> None:
+        await self.db.execute(
+            text("""INSERT INTO label_catalog(board_id,user_id,name,color)
+ VALUES(:bid,:uid,:name,:color) ON CONFLICT DO NOTHING"""),
+            dict(bid=bid, uid=uid if bid is None else None, name=name, color=color),
+        )
+
     async def labels(self, uid: UUID, bid: UUID | None) -> dict[str, str | None]:
         rows = await self.db.execute(
             text("""SELECT name,color FROM label_catalog

@@ -383,7 +383,11 @@ export interface paths {
      */
     get: operations["labels_api_v1_labels_get"];
     put?: never;
-    post?: never;
+    /**
+     * Create Label
+     * @description Add a board or personal label. Existing names retain their original color.
+     */
+    post: operations["create_label_api_v1_labels_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -950,6 +954,13 @@ export interface components {
     NewComment: {
       /** Message */
       message: string;
+    };
+    /** NewLabel */
+    NewLabel: {
+      /** Name */
+      name: string;
+      /** Color */
+      color: string;
     };
     /** NewTask */
     NewTask: {
@@ -2138,6 +2149,43 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string | null;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_label_api_v1_labels_post: {
+    parameters: {
+      query?: {
+        bid?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLabel"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
