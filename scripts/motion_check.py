@@ -40,6 +40,26 @@ with sync_playwright() as pw:
     expect(sheet).to_have_css("animation-name", "sheet-in")
     sheet.get_by_text("Отмена", exact=True).click()
     expect(sheet).to_have_count(0)
+    page.set_viewport_size({"width": 390, "height": 844})
+    card = page.locator(".card-content").first
+    card.click()
+    sheet.locator("textarea").first.wait_for()
+    page.wait_for_timeout(300)
+    # Inspect the exit at a fixed point to avoid timing-dependent frame counts.
+    progress = sheet.evaluate("""async node => {
+        const card = document.querySelector('.card-content')
+        const top = card.getBoundingClientRect().top
+        node.querySelector('[aria-label="Закрыть"]').click()
+        const exit = node.getAnimations().find(a => a.effect.getTiming().fill === "forwards")
+        exit.pause()
+        exit.currentTime = exit.effect.getTiming().duration * .85
+        const fraction = node.getBoundingClientRect().left / innerWidth
+        exit.finish()
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return [fraction, card.getBoundingClientRect().top - top]
+    }""")
+    assert 0.9 < progress[0] <= 1 and abs(progress[1]) < 1, progress
+    expect(sheet).to_have_count(0)
     assert not errors, errors
     browser.close()
     print("Dialog, reduced motion, menu focus and sheet OK")

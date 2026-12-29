@@ -260,9 +260,8 @@ export function NewTaskPanel({
     <Dialog
       side
       title="Новая задача"
-      close={() => {
-        if (!create.isPending) close();
-      }}
+      close={close}
+      dismissDisabled={create.isPending}
     >
       <small>Колонка · {column.title}</small>
       <form
