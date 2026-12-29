@@ -16,7 +16,8 @@ import {
   Routes,
   Route,
 } from "react-router-dom";
-import { Layers, Leaf, Rocket, Box, Star, Plus } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
+import { boardIcon, BoardIconPicker, Mark } from "./board-icons";
 import { Layout } from "../app/layout";
 import {
   Loading,
@@ -31,13 +32,6 @@ import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
 import { Kanban } from "../widgets/kanban";
 import { Inbox, InboxLink } from "./inbox";
-const icons = {
-  layers: Layers,
-  leaf: Leaf,
-  rocket: Rocket,
-  box: Box,
-  star: Star,
-};
 const colors = [
   "#0685de",
   "#456eb4",
@@ -47,10 +41,6 @@ const colors = [
   "#346e78",
 ];
 type Board = Model["Board"];
-function Mark({ board }: { board: Board }) {
-  const Icon = icons[board.icon as keyof typeof icons] ?? Layers;
-  return <Icon color={board.color} />;
-}
 export function Boards({ user }: { user: Model["User"] }) {
   const {
     data: boards = [],
@@ -226,7 +216,7 @@ function BoardEditor({
   go: (id: string) => void;
 }) {
   const [color, pick] = useState(board?.color ?? colors[0]!);
-  const [icon, select] = useState(board?.icon ?? "layers");
+  const [icon, select] = useState(boardIcon(board?.icon));
   const save = useMutation({
     mutationFn: async (title: string) => {
       const body = { title, icon, color };
@@ -259,7 +249,11 @@ function BoardEditor({
           maxLength={100}
           defaultValue={board?.title}
         />
-        <div className="row flex-wrap">
+        <div
+          className="grid grid-cols-6 gap-1"
+          role="group"
+          aria-label="Цвет доски"
+        >
           {colors.map((c) => (
             <Button
               key={c}
@@ -271,18 +265,7 @@ function BoardEditor({
             </Button>
           ))}
         </div>
-        <div className="row">
-          {Object.entries(icons).map(([v, I]) => (
-            <Button
-              key={v}
-              aria-pressed={v === icon}
-              aria-label={v}
-              onClick={() => select(v)}
-            >
-              <I color={color} />
-            </Button>
-          ))}
-        </div>
+        <BoardIconPicker value={icon} color={color} select={select} />
         <Problem error={save.error} />
         <Button type="submit" className="primary" disabled={save.isPending}>
           {board ? "Сохранить" : "Создать"}
@@ -372,6 +355,9 @@ function Workspace({
   return (
     <section className="boardspace" key={board.id}>
       <header className="row flex-wrap">
+        <span className="mr-2 shrink-0">
+          <Mark board={board} />
+        </span>
         <h1 className="grow">{board.title}</h1>
         {updates.data?.size ? (
           <UpdatesButton bid={board.id} updates={updates.data} />

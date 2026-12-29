@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
@@ -40,7 +41,56 @@ class BoardData(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=100)
     color: str = Field(pattern="^#[a-fA-F0-9]{6}$")
-    icon: str = Field(pattern="^(layers|rocket|leaf|box|star)$")
+    icon: Literal[
+        "layers",
+        "rocket",
+        "box",
+        "briefcase",
+        "clipboardlist",
+        "users",
+        "target",
+        "calendar",
+        "chartpie",
+        "folderkanban",
+        "presentation",
+        "handshake",
+        "codexml",
+        "laptop",
+        "smartphone",
+        "database",
+        "server",
+        "cloud",
+        "bot",
+        "bug",
+        "terminal",
+        "cpu",
+        "globe",
+        "wrench",
+        "leaf",
+        "house",
+        "plane",
+        "bike",
+        "music",
+        "bookopen",
+        "camera",
+        "palette",
+        "coffee",
+        "graduationcap",
+        "gamepad2",
+        "shoppingbag",
+        "star",
+        "heart",
+        "flame",
+        "zap",
+        "lightbulb",
+        "flag",
+        "trophy",
+        "gem",
+        "sparkles",
+        "compass",
+        "sun",
+        "moon",
+    ]
 
 
 class InviteData(BaseModel):
