@@ -149,8 +149,12 @@ function steps(mobile: boolean, home: boolean): Step[] {
   return home ? guide.slice(0, 1) : guide.slice(1);
 }
 
-function tourKey(user: string) {
-  return "guide:v1:" + user + (phone() ? ":mobile" : ":desktop");
+// A registration is a one-time event. Keep it through the invitation screen,
+// but never restore it on reload, login or another device.
+let registeredUser: string | null = null;
+
+export function offerTourAfterSignup(user: string) {
+  registeredUser = user;
 }
 
 export function useTour(user: string) {
@@ -158,22 +162,18 @@ export function useTour(user: string) {
   const { pathname, search } = useLocation();
   const home = homePath.test(pathname);
   const [attempt, restart] = useState(0);
-  const [key, run] = useState(() => {
-    const id = tourKey(user);
-    return !search &&
-      (home || boardPath.test(pathname)) &&
-      !localStorage.getItem(id)
-      ? id
-      : null;
-  });
-  const finish = useCallback(() => {
-    if (key) localStorage.setItem(key, "done");
-    run(null);
-  }, [key]);
+  const [active, run] = useState(
+    () =>
+      registeredUser === user && !search && (home || boardPath.test(pathname)),
+  );
+  useLayoutEffect(() => {
+    registeredUser = null;
+  }, [user]);
+  const finish = useCallback(() => run(false), []);
   function replay() {
     navigate(boardPath.test(pathname) ? pathname : "/boards");
     restart((n) => n + 1);
-    run(tourKey(user));
+    run(true);
   }
   return {
     launcher: (
@@ -183,7 +183,7 @@ export function useTour(user: string) {
       </Button>
     ),
     guide:
-      key && (home || boardPath.test(pathname)) ? (
+      active && (home || boardPath.test(pathname)) ? (
         <Coach key={pathname + attempt} home={home} finish={finish} />
       ) : null,
   };

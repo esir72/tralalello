@@ -1,3 +1,4 @@
+import { offerTourAfterSignup } from "../features/tour";
 import { useState } from "react";
 import { Loading, Brand, Button, Field, Problem } from "../shared/ui";
 import { useForm } from "react-hook-form";
@@ -25,7 +26,9 @@ export function Auth({ invite = false }: { invite?: boolean }) {
           body: { name: name?.trim() ?? "", email, password },
         });
       else await api.POST("/api/v1/auth/login", { body: { email, password } });
-      cache.setQueryData(["me"], await me());
+      const user = await me();
+      if (signup && user) offerTourAfterSignup(user.id);
+      cache.setQueryData(["me"], user);
     },
   });
   return (

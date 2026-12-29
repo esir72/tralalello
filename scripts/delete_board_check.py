@@ -48,13 +48,11 @@ with sync_playwright() as pw:
             tasks[1] + "/placements/" + boards[1], headers=headers, data={"cid": cid}
         ).ok
         b.goto(home)
-        b.get_by_role("button", name="Завершить обучение").click()
         b.locator(".tile").filter(has_text=titles[0]).wait_for()
         label = "Удалить доску " + titles[0]
         expect(b.get_by_label(label)).to_have_count(0)
         assert b.request.delete(path, headers=headers).status == 403
         a.goto(home)
-        a.get_by_role("button", name="Завершить обучение").click()
         a.get_by_label(label).click()
         dialog = a.get_by_role("dialog")
         expect(dialog).to_contain_text(titles[0])

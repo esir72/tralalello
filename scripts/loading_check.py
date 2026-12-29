@@ -40,7 +40,6 @@ with sync_playwright() as pw:
         retry.click()
         expect(page.locator(".loading-board")).to_be_visible()
         pending.pop().continue_()
-        page.get_by_label("Завершить обучение").click()
         page.locator(".tile").first.click()
         lane = page.locator(".lane").first
         expect(lane).to_be_visible()

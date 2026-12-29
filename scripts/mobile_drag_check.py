@@ -35,7 +35,6 @@ with sync_playwright() as pw:
         page.add_init_script("""window.pulses=[];
         Object.defineProperty(navigator,'vibrate',{configurable:true,value:ms=>window.pulses.push(ms)})""")
         page.goto(api.removesuffix("/api/v1") + "/boards/" + board)
-        page.get_by_role("button", name="Завершить обучение").click()
         cdp = page.context.new_cdp_session(page)
         card = page.locator(".drag-card")
         menu = page.locator(".card-actions")
