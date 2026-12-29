@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router-dom";
 import { api, cache, type Model } from "../shared/api";
-import { Brand, Button, Problem } from "../shared/ui";
+import { Loading, Brand, Button, Problem } from "../shared/ui";
 
 export function Invitation({
   code,
@@ -60,7 +60,7 @@ export function Invitation({
             )}
           </>
         ) : (
-          !error && <p role="status">Проверяем приглашение…</p>
+          !error && <Loading label="Проверяем приглашение" />
         )}
         <Problem error={error ?? accept.error} />
         <Link className="btn text-ocean" replace to="/boards">

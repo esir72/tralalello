@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Problem } from "../shared/ui";
+import { Loading, Button, Problem } from "../shared/ui";
 
 export function Locations({
   task,
@@ -133,9 +133,11 @@ function LocationRow({
             </select>
           ) : (
             <small>
-              {isLoading
-                ? "Загрузка…"
-                : "Сначала создайте колонку на этой доске"}
+              {isLoading ? (
+                <Loading label="Загружаем колонки" />
+              ) : (
+                "Сначала создайте колонку на этой доске"
+              )}
             </small>
           )}
         </label>

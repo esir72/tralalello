@@ -9,7 +9,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
-import { Button, Dialog, Problem } from "../shared/ui";
+import { Loading, Button, Dialog, Problem } from "../shared/ui";
 const OpenSearch = createContext<(term: string) => void>(() => {});
 export function useOpenSearch() {
   return useContext(OpenSearch);
@@ -134,23 +134,25 @@ function Results({ initial, close }: { initial: string; close: () => void }) {
         }}
       />
       <Problem error={error} />
-      {waiting
-        ? "Поиск…"
-        : !items.length
-          ? "Ничего не найдено"
-          : items.slice(0, 10).map((t) => (
-              <Link
-                className="row navitem"
-                key={t.id}
-                onClick={close}
-                to={taskUrl(t)}
-              >
-                <small className="shrink-0 min-w-[4ch] whitespace-nowrap tabular-nums self-start">
-                  #{t.number}
-                </small>
-                <span className="min-w-0">{t.title}</span>
-              </Link>
-            ))}
+      {waiting ? (
+        <Loading label="Ищем задачи" />
+      ) : !items.length ? (
+        "Ничего не найдено"
+      ) : (
+        items.slice(0, 10).map((t) => (
+          <Link
+            className="row navitem"
+            key={t.id}
+            onClick={close}
+            to={taskUrl(t)}
+          >
+            <small className="shrink-0 min-w-[4ch] whitespace-nowrap tabular-nums self-start">
+              #{t.number}
+            </small>
+            <span className="min-w-0">{t.title}</span>
+          </Link>
+        ))
+      )}
       {numeric
         ? !waiting &&
           items.length === 1 && <small>Enter — открыть задачу</small>

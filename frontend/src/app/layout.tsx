@@ -9,7 +9,14 @@ import { useMutation } from "@tanstack/react-query";
 import { PanelLeft, Settings, LogOut, Menu, Layers } from "lucide-react";
 import { useLocation, Link } from "react-router-dom";
 import { api, cache, logout, type Model } from "../shared/api";
-import { Brand, Button, Dialog, Field, Problem } from "../shared/ui";
+import {
+  Brand,
+  Button,
+  Dialog,
+  Field,
+  Problem,
+  ConnectionNotice,
+} from "../shared/ui";
 export function Layout({
   user,
   children,
@@ -21,7 +28,10 @@ export function Layout({
   nav?: ReactNode;
   shortcuts: ReactNode;
 }) {
-  useLive();
+  const { offline, reconnecting } = useLive();
+  const notice = (offline || reconnecting) && (
+    <ConnectionNotice offline={offline} />
+  );
   const { bell, panel } = useNotifications(user.id);
   const [small, collapse] = useState(false);
   const [mobile, show] = useState(false);
@@ -80,8 +90,10 @@ export function Layout({
             <Menu />
           </Button>
           <Brand />
+          {notice}
           {bell(true)}
         </div>
+        {notice}
         {panel}
         {mobile && (
           <Dialog title="Тралалелло" close={() => show(false)}>

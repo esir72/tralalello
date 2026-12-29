@@ -6,7 +6,14 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Field, Dialog, DialogCancel, Problem } from "../shared/ui";
+import {
+  Loading,
+  Button,
+  Field,
+  Dialog,
+  DialogCancel,
+  Problem,
+} from "../shared/ui";
 import { Locations } from "../features/locations";
 type BoardContext = {
   through?: string;
@@ -39,7 +46,7 @@ export function TaskPanel({
       {data && isFetchedAfterMount && !error ? (
         <Details key={tid} initial={data} board={board} close={close} />
       ) : (
-        !error && "Загрузка…"
+        !error && <Loading label="Открываем задачу" kind="detail" />
       )}
     </Dialog>
   );

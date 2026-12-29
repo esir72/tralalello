@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Brand, Button, Field, Problem } from "../shared/ui";
+import { Loading, Brand, Button, Field, Problem } from "../shared/ui";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -73,7 +73,16 @@ export function Auth({ invite = false }: { invite?: boolean }) {
           )}
           <Problem error={login.error} />
           <Button type="submit" className="primary" disabled={login.isPending}>
-            {signup ? "Зарегистрироваться" : "Войти"}
+            {login.isPending ? (
+              <Loading
+                fallback={signup ? "Зарегистрироваться" : "Войти"}
+                label={signup ? "Создаём аккаунт" : "Входим"}
+              />
+            ) : signup ? (
+              "Зарегистрироваться"
+            ) : (
+              "Войти"
+            )}
           </Button>
           <Button
             onClick={() => {

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Bell, CheckCheck, X, Monitor, MonitorCheck } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Problem } from "../shared/ui";
+import { Loading, Button, Problem } from "../shared/ui";
 
 type Notice = Model["Notice"];
 const labels: Record<Model["Kind"], string> = {
@@ -212,7 +212,9 @@ export function useNotifications(uid: string) {
               <div className="overflow-auto min-h-0">
                 <Problem error={error ?? readError} />
                 {isPending ? (
-                  <p className="p-5">Загрузка…</p>
+                  <div className="p-5">
+                    <Loading label="Загружаем уведомления" kind="list" />
+                  </div>
                 ) : (
                   !error &&
                   !data?.items.length && (
