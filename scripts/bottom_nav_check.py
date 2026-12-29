@@ -28,14 +28,16 @@ with sync_playwright() as pw:
         expect(nav.locator("[aria-current=page]")).to_have_text("Доски")
         assert nav.evaluate("""n=>{
           const box=n.getBoundingClientRect()
-          return Math.abs(box.bottom-innerHeight)<1 && n.scrollWidth<=n.clientWidth &&
+          return box.bottom<=innerHeight-12 && box.left>=12 && n.scrollWidth<=n.clientWidth &&
             [...n.children].every(c=>c.clientHeight>=44 && c.scrollWidth<=c.clientWidth)
         }""")
+        assert nav.evaluate("""n=>getComputedStyle(n).backdropFilter.includes('blur')
+          && [...n.children].every(c=>getComputedStyle(c).backgroundColor==='rgba(0, 0, 0, 0)')""")
         if width == 390:
             page.wait_for_timeout(350)
             page.screenshot(path=local / "mobile-bottom-nav.png")
         button = page.locator(".lane").first.locator(".newtask")
-        button.scroll_into_view_if_needed()
+        button.evaluate("el=>el.scrollIntoView({block:'end',behavior:'instant'})")
         box = button.bounding_box()
         assert box["y"] + box["height"] <= nav.bounding_box()["y"] + 1
     page.set_viewport_size({"width": 390, "height": 844})
@@ -43,6 +45,12 @@ with sync_playwright() as pw:
         link = nav.locator(f'a[href="{path}"]')
         link.tap()
         expect(link).to_have_attribute("aria-current", "page")
+        page.wait_for_function("""()=> {
+          const n=document.querySelector('.bottom-nav')
+          const active=n.querySelector('[aria-current=page]')
+          const lens=new DOMMatrix(getComputedStyle(n,'::before').transform)
+          return Math.abs(lens.m41+5-active.offsetLeft)<1
+        }""")
     nav.locator(".searchbutton").tap()
     expect(page.get_by_label("Поиск", exact=True)).to_be_visible()
     page.keyboard.press("Escape")

@@ -338,7 +338,9 @@ textarea {
 }
 @media (max-width: 760px) {
   .shell {
-    --nav-height: calc(60px + env(safe-area-inset-bottom, 0px));
+    --dock-gap: max(12px, env(safe-area-inset-bottom, 0px));
+    --dock-size: 66px;
+    --nav-height: calc(var(--dock-size) + var(--dock-gap));
     flex-direction: column;
   }
   .shell > aside {
@@ -692,60 +694,6 @@ input[type="radio"]:focus-visible {
 }
 .btn.searchbutton {
   justify-content: flex-start;
-}
-@media (max-width: 760px) {
-  .bottom-nav {
-    flex: none;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    background: white;
-    box-shadow: 0 -1px var(--color-line);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
-    height: var(--nav-height);
-  }
-  .bottom-nav > a,
-  .bottom-nav > .searchbutton {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    position: relative;
-    border-radius: 12px;
-    padding: 0;
-    font-size: 11px;
-    line-height: 1.25;
-    font-weight: 550;
-    color: var(--color-muted);
-    white-space: nowrap;
-  }
-  .bottom-nav .lucide {
-    height: 21px;
-    width: 21px;
-  }
-  .bottom-nav > [aria-current="page"],
-  .bottom-nav > :active {
-    background: var(--color-mist);
-    color: #055ea9;
-  }
-  .bottom-nav .grow {
-    flex: none;
-  }
-  .bottom-nav a small {
-    position: absolute;
-    top: 2px;
-    left: calc(50% + 6px);
-    font-size: 10px;
-    text-align: center;
-    padding: 2px 4px;
-    min-width: 17px;
-    color: white;
-    background: var(--color-ocean);
-    border-radius: 10px;
-  }
-  .bottom-nav .searchbutton small {
-    display: none;
-  }
 }
 .toggle {
   display: flex;

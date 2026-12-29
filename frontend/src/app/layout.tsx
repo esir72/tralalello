@@ -2,6 +2,7 @@ import { useNotifications } from "../features/notifications";
 import { SearchButton, SearchProvider } from "../features/search";
 import { Tokens } from "../features/tokens";
 import { useTour } from "../features/tour";
+import "./bottom-nav.css";
 import { useLive } from "./live";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
