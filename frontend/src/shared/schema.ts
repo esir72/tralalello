@@ -408,6 +408,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/seen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Seen
+     * @description Acknowledge this member's activity up to latest_activity from GET /boards.
+     */
+    post: operations["mark_seen_api_v1_boards__bid__seen_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}": {
     parameters: {
       query?: never;
@@ -684,6 +704,14 @@ export interface components {
       icon: string;
       /** Owner */
       owner: boolean;
+      /** New Tasks */
+      new_tasks: number;
+      /** New Comments */
+      new_comments: number;
+      /** New Files */
+      new_files: number;
+      /** Latest Activity */
+      latest_activity: string | null;
     };
     /** BoardData */
     BoardData: {
@@ -1003,6 +1031,14 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** SeenData */
+    SeenData: {
+      /**
+       * Through
+       * Format: date-time
+       */
+      through: string;
     };
     /** Target */
     Target: {
@@ -2124,6 +2160,41 @@ export interface operations {
         };
         content: {
           "application/json": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_seen_api_v1_boards__bid__seen_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SeenData"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */

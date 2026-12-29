@@ -1,3 +1,4 @@
+import { Activity } from "../features/board-activity";
 import { Mine } from "./mine";
 import { SquareCheck, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -86,7 +87,10 @@ export function Boards({ user }: { user: Model["User"] }) {
           to={"/boards/" + b.id}
         >
           <Mark board={b} />
-          <span className="truncate">{b.title}</span>
+          <span className="min-w-0">
+            <span className="block truncate">{b.title}</span>
+            <Activity board={b} compact />
+          </span>
         </NavLink>
       ))}
     </>
@@ -128,6 +132,7 @@ export function Boards({ user }: { user: Model["User"] }) {
                 <Mark board={b} />
                 <h2>{b.title}</h2>
                 <small>{b.owner ? "Владелец" : "Участник"}</small>
+                <Activity board={b} />
               </Link>
               {b.owner && (
                 <Button
@@ -361,7 +366,7 @@ function Workspace({
         )}
       </header>
 
-      <Kanban bid={board.id} />
+      <Kanban bid={board.id} latest={board.latest_activity} />
     </section>
   );
 }

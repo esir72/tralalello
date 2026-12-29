@@ -2,7 +2,7 @@ from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field
 
 from kanban.modules.boards.application import (
     AcceptLink,
@@ -17,6 +17,7 @@ from kanban.modules.boards.application import (
     ListBoards,
     ListColumns,
     ListLinks,
+    MarkBoardSeen,
     Members,
     PreviewLink,
     ReorderColumns,
@@ -60,6 +61,16 @@ async def list_boards(
     action: FromDishka[ListBoards],
 ) -> list[Board]:
     return await action.execute()
+
+
+class SeenData(BaseModel):
+    through: AwareDatetime
+
+
+@router.post("/boards/{bid}/seen")
+async def mark_seen(action: FromDishka[MarkBoardSeen], bid: UUID, data: SeenData) -> None:
+    """Acknowledge this member's activity up to latest_activity from GET /boards."""
+    await action.execute(bid, data.through)
 
 
 @router.post("/boards")

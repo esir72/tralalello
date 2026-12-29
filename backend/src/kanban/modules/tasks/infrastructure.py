@@ -124,13 +124,13 @@ class SqlTasksStore:
         ).scalar_one()
         return value
 
-    async def attach(self, tid: UUID, bid: UUID, cid: UUID) -> None:
+    async def attach(self, tid: UUID, bid: UUID, cid: UUID, uid: UUID) -> None:
         result = await self.db.scalar(
-            text("""INSERT INTO placements(task_id,board_id,column_id,position)
- SELECT :tid,:bid,:cid,coalesce((SELECT max(position) FROM placements
+            text("""INSERT INTO placements(task_id,board_id,column_id,added_by,position)
+ SELECT :tid,:bid,:cid,:uid,coalesce((SELECT max(position) FROM placements
  WHERE column_id=:cid),0)+1024 FROM columns WHERE board_id=:bid AND id=:cid
  ON CONFLICT DO NOTHING RETURNING id"""),
-            dict(bid=bid, cid=cid, tid=tid),
+            dict(bid=bid, cid=cid, tid=tid, uid=uid),
         )
         if not result:
             raise Conflict
