@@ -86,6 +86,7 @@ function Results({ initial, close }: { initial: string; close: () => void }) {
   const {
     data: items = [],
     isFetching,
+    isLoading,
     error,
   } = useQuery({
     queryKey: ["search", q, offset],
@@ -96,14 +97,21 @@ function Results({ initial, close }: { initial: string; close: () => void }) {
         })
       ).data ?? [],
   });
-  const waiting = term.trim() !== q || isFetching;
+  const waiting = term.trim() !== q || isLoading;
   const numeric = taskNumber(term) !== undefined;
   useEffect(() => {
-    if (submitted && !waiting && !error && items.length === 1 && items[0]) {
+    if (
+      submitted &&
+      !waiting &&
+      !isFetching &&
+      !error &&
+      items.length === 1 &&
+      items[0]
+    ) {
       close();
       navigate(taskUrl(items[0]));
     }
-  }, [submitted, waiting, error, items, close, navigate]);
+  }, [submitted, waiting, isFetching, error, items, close, navigate]);
   return (
     <Dialog title="Поиск по всем доскам" close={close}>
       <input

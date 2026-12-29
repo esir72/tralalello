@@ -1,5 +1,5 @@
 import { byPriority, priorityProps } from "../features/priority";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 import { Inbox as Tray, ArrowUpRight, Plus } from "lucide-react";
@@ -29,7 +29,6 @@ export function InboxLink() {
 export function Inbox() {
   const { data: items = [], isLoading, error } = useInbox();
   const [title, set] = useState("");
-  const field = useRef<HTMLInputElement>(null);
   const [search, params] = useSearchParams();
   const tid = search.get("task");
   const add = useMutation({
@@ -55,8 +54,9 @@ export function Inbox() {
       >
         <input
           aria-label="Новая задача"
-          ref={field}
-          autoFocus
+          autoFocus={
+            !tid && matchMedia("(min-width: 761px) and (pointer: fine)").matches
+          }
           placeholder="Записать задачу…"
           required
           maxLength={250}

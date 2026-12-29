@@ -3,7 +3,7 @@ import {
   UpdatesButton,
   useUpdates,
 } from "../features/board-activity";
-import { Mine } from "./mine";
+import { Mine, mineQuery } from "./mine";
 import { SquareCheck, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -59,6 +59,10 @@ export function Boards({ user }: { user: Model["User"] }) {
     queryKey: ["boards"],
     queryFn: async () => (await api.GET("/api/v1/boards")).data ?? [],
   });
+  useEffect(() => {
+    if (matchMedia("(max-width: 760px)").matches)
+      void cache.prefetchQuery(mineQuery);
+  }, []);
   const [dialog, set] = useState<"new" | Board | null>(null);
   const navigate = useNavigate();
   const create = () => set("new");
