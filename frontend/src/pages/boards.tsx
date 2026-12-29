@@ -19,6 +19,7 @@ import {
 import { Layers, Leaf, Rocket, Box, Star, Plus } from "lucide-react";
 import { Layout } from "../app/layout";
 import {
+  Loading,
   Button,
   Dialog,
   DialogCancel,
@@ -53,8 +54,9 @@ function Mark({ board }: { board: Board }) {
 export function Boards({ user }: { user: Model["User"] }) {
   const {
     data: boards = [],
-    isLoading,
-    error,
+    isPending,
+    isLoadingError,
+    refetch,
   } = useQuery({
     queryKey: ["boards"],
     queryFn: async () => (await api.GET("/api/v1/boards")).data ?? [],
@@ -164,10 +166,15 @@ export function Boards({ user }: { user: Model["User"] }) {
   );
   return (
     <Layout user={user} nav={nav} shortcuts={shortcuts}>
-      {error ? (
-        <Problem error={error} />
-      ) : isLoading ? (
-        <p>Загрузка…</p>
+      {isLoadingError ? (
+        <section className="empty">
+          <h2>Не удалось загрузить доски</h2>
+          <Button className="primary" onClick={() => void refetch()}>
+            Попробовать снова
+          </Button>
+        </section>
+      ) : isPending ? (
+        <Loading kind="board" label="Загружаем доски" />
       ) : (
         <Routes>
           <Route

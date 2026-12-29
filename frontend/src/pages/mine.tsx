@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api, type Model } from "../shared/api";
 import { Labels } from "../features/labels";
 import { Meta } from "../features/properties";
-import { Problem } from "../shared/ui";
+import { Loading, Problem } from "../shared/ui";
 export const mineQuery = queryOptions({
   queryKey: ["mine"],
   queryFn: async () => (await api.GET("/api/v1/my-tasks")).data ?? [],
@@ -13,14 +13,14 @@ export const mineQuery = queryOptions({
 });
 
 export function Mine({ boards }: { boards: Model["Board"][] }) {
-  const { data: items = [], isLoading, error } = useQuery(mineQuery);
+  const { data: items = [], isPending, error } = useQuery(mineQuery);
   const names = new Map(boards.map((b) => [b.id, b.title]));
   return (
     <section className="inbox">
       <h1 className="mb-6">Мои задачи</h1>
       <Problem error={error} />
-      {isLoading ? (
-        "Загрузка…"
+      {isPending ? (
+        <Loading kind="list" label="Загружаем ваши задачи" />
       ) : !items.length && !error ? (
         <div className="empty">Вам пока не назначили задач.</div>
       ) : (

@@ -18,7 +18,7 @@ import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Field, Dialog, Menu, Problem } from "../shared/ui";
+import { Loading, Button, Field, Dialog, Menu, Problem } from "../shared/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import { TaskPanel, NewTaskPanel } from "./task-panel";
 import { AlignLeft, Layers } from "lucide-react";
@@ -46,7 +46,7 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
   const {
     data: columns = [],
     error,
-    isLoading,
+    isPending,
   } = useQuery({
     queryKey: [...key, "columns"],
     queryFn: async () =>
@@ -132,14 +132,15 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
       t.placements.some((p) => p.board_id === bid && p.column_id === cid),
     );
   const destination = cols.find((c) => c.id === adding);
-  if (isLoading) return <p>Загрузка…</p>;
+  if (isPending || cards.isPending)
+    return <Loading kind="board" label="Загружаем доску" />;
   return (
     <DragBoard bid={bid} cols={columns} all={all}>
       <Problem error={error ?? change.error} />
       <Problem error={cards.error} />
       <div
         className="toolbar"
-        data-tour-ready={!cards.isLoading}
+        data-tour-ready="true"
         data-panel={panel}
         onKeyDown={(e) => {
           if (e.key === "Escape") setPanel(null);
@@ -277,9 +278,7 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
       )}
       {planning && !visible.length ? (
         <div className="empty">
-          {cards.isLoading ? (
-            "Загрузка…"
-          ) : scoped.length ? (
+          {scoped.length ? (
             "Нет задач по выбранным фильтрам"
           ) : (
             <>

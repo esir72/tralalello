@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Paperclip, Download, X, Trash2 } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
-import { Button, Problem } from "../shared/ui";
+import { Loading, Button, Problem } from "../shared/ui";
 
 const maxMB = import.meta.env.MODE === "vercel" ? 4 : 25;
 const path = "/api/v1/tasks/{tid}/attachments";
@@ -82,7 +82,11 @@ export function FilePicker({
         }}
       >
         <Paperclip />
-        {busy ? "Загрузка…" : "Прикрепить файлы"}
+        {busy ? (
+          <Loading fallback="Прикрепить файлы" label="Загружаем файлы" />
+        ) : (
+          "Прикрепить файлы"
+        )}
         <small>до {maxMB} МБ каждый</small>
       </Button>
       {error && <small role="alert">{error}</small>}

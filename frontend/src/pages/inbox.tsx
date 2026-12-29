@@ -4,7 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 import { Inbox as Tray, ArrowUpRight, Plus } from "lucide-react";
 import { api, cache } from "../shared/api";
-import { Problem, Button } from "../shared/ui";
+import { Loading, Problem, Button } from "../shared/ui";
 import { TaskPanel } from "../widgets/task-panel";
 function useInbox() {
   return useQuery({
@@ -27,7 +27,7 @@ export function InboxLink() {
   );
 }
 export function Inbox() {
-  const { data: items = [], isLoading, error } = useInbox();
+  const { data: items = [], isPending, error } = useInbox();
   const [title, set] = useState("");
   const [search, params] = useSearchParams();
   const tid = search.get("task");
@@ -73,8 +73,8 @@ export function Inbox() {
         </Button>
       </form>
       <Problem error={error ?? add.error} />
-      {isLoading ? (
-        "Загрузка…"
+      {isPending ? (
+        <Loading kind="list" label="Загружаем входящие" />
       ) : !items.length && !error ? (
         <div className="empty">
           <Tray />

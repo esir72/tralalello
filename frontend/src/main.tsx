@@ -4,15 +4,27 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, useLocation } from "react-router-dom";
 import { cache, me } from "./shared/api";
 import { Auth } from "./pages/auth";
-import { Problem } from "./shared/ui";
+import { useOffline } from "./app/live";
+import { Startup } from "./shared/ui";
 import { Boards } from "./pages/boards";
 import "./style.css";
 function App() {
   const { pathname, hash } = useLocation();
   const invite = pathname === "/invite";
-  const user = useQuery({ queryKey: ["me"], queryFn: me });
-  if (user.isPending) return <p role="status">Загрузка…</p>;
-  if (user.error) return <Problem error={user.error} />;
+  const offline = useOffline();
+  const user = useQuery({
+    queryKey: ["me"],
+    queryFn: me,
+    refetchOnReconnect: true,
+  });
+  if (user.data === undefined)
+    return (
+      <Startup
+        failed={user.isError}
+        offline={offline}
+        retry={() => void user.refetch()}
+      />
+    );
   if (!user.data) return <Auth invite={invite} />;
   if (invite)
     return <Invitation key={hash} code={hash.slice(1)} user={user.data} />;

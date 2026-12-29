@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus, X, Palette } from "lucide-react";
 import { api, type Model } from "../shared/api";
-import { Button, Problem } from "../shared/ui";
+import { Loading, Button, Problem } from "../shared/ui";
 
 const labelColors = [
   "#579dff",
@@ -217,7 +217,7 @@ export function LabelPicker({
           />
           <Problem error={error} />
           {isPending ? (
-            <small>Загрузка…</small>
+            <Loading label="Загружаем метки" />
           ) : matches.length > 0 ? (
             <div className="label-options flex min-w-0 flex-wrap items-start gap-2 overflow-y-auto max-h-44 p-1">
               {matches.map((item) => {

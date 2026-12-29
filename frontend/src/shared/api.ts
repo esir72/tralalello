@@ -18,7 +18,10 @@ api.use({
 });
 export async function me() {
   try {
-    return (await api.GET("/api/v1/auth/me")).data ?? null;
+    return (
+      (await api.GET("/api/v1/auth/me", { signal: AbortSignal.timeout(15000) }))
+        .data ?? null
+    );
   } catch (error) {
     if (cache.getQueryData(["me"]) === null) return null;
     throw error;
