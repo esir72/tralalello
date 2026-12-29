@@ -40,16 +40,19 @@ export function Dialog({
   close,
   children,
   side = false,
+  dismissDisabled = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   side?: boolean;
+  dismissDisabled?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   // The parent unmounts this dialog on close. Keep it mounted for the exit only.
   function dismiss() {
+    if (dismissDisabled) return;
     const node = panel.current;
     if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return close();
@@ -57,22 +60,28 @@ export function Dialog({
     node.dataset.leaving = "true";
     const timing: KeyframeAnimationOptions = {
       fill: "forwards",
-      duration: side ? 175 : 125,
-      easing: "cubic-bezier(.4,0,.8,.5)",
+      duration: side ? 235 : 125,
+      easing: side ? "cubic-bezier(.32,.08,.28,1)" : "cubic-bezier(.4,0,.8,.5)",
     };
     const transform = side ? "translateX(100%)" : "translateY(6px) scale(.975)";
-    const backdrop = veil.current?.animate([{ opacity: 0 }], timing);
-    const exit = node.animate([{ transform, opacity: side ? 0.6 : 0 }], timing);
+    // Start from the visible frame even when the entrance is still running.
+    const { transform: from, opacity } = getComputedStyle(node);
+    const overlay = veil.current;
+    if (overlay)
+      overlay.animate(
+        [{ opacity: getComputedStyle(overlay).opacity }, { opacity: 0 }],
+        timing,
+      );
+    const exit = node.animate(
+      [
+        { transform: from, opacity },
+        { transform, opacity: side ? opacity : 0 },
+      ],
+      timing,
+    );
+    // Keep the last frame until React commits the route change.
     const done = () => {
-      if (!node.isConnected) return;
-      close();
-      // A pending operation may veto dismissal.
-      requestAnimationFrame(() => {
-        if (!node.isConnected) return;
-        delete node.dataset.leaving;
-        backdrop?.cancel();
-        exit.cancel();
-      });
+      if (node.isConnected) close();
     };
     void exit.finished.then(done, done);
   }
@@ -93,7 +102,7 @@ export function Dialog({
           <div className="row">
             <D.Title className="grow">{title}</D.Title>
             <D.Close asChild>
-              <Button aria-label="Закрыть">
+              <Button aria-label="Закрыть" disabled={dismissDisabled}>
                 <X />
               </Button>
             </D.Close>

@@ -318,9 +318,8 @@ function DeleteBoardDialog({
   return (
     <Dialog
       title="Удалить доску?"
-      close={() => {
-        if (!remove.isPending) close();
-      }}
+      close={close}
+      dismissDisabled={remove.isPending}
     >
       <p>
         Доска <strong>«{board.title}»</strong>, её колонки и бэклог исчезнут у
