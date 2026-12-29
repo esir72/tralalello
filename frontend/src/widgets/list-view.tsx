@@ -1,3 +1,4 @@
+import { CardBadges, type Updates } from "../features/board-activity";
 import { ensureBacklog } from "../features/backlog";
 import { priorityProps } from "../features/priority";
 import { Link } from "react-router-dom";
@@ -8,12 +9,14 @@ import { Meta } from "../features/properties";
 import { Problem } from "../shared/ui";
 type Task = Model["Task"];
 export function ListView({
+  updates,
   cols,
   planning,
   bid,
   tasks,
   search,
 }: {
+  updates?: Updates;
   planning: boolean;
   cols: Model["Column"][];
   bid: string;
@@ -64,6 +67,7 @@ export function ListView({
                   {t.title}
                 </Link>
                 <div className="row flex-wrap">
+                  <CardBadges item={updates?.get(t.id)} />
                   <Labels task={t} />
                   <Meta task={t} />
                 </div>

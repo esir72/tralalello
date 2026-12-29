@@ -94,20 +94,48 @@ with sync_playwright() as pw:
         assert b.post(path + "/seen", headers=headers, data={"through": old}).ok
         assert stats(b, first)[:3] == (0, 1, 1)
         expect(nav.locator(".board-activity b")).to_have_text(["1", "1"])
+        other_tid = a.post(
+            path + "/tasks",
+            headers=headers,
+            data={"title": "Проверить текст", "cid": cid},
+        ).json()
         link.click()
-        expect(page.locator(".card").first).to_be_visible()
+        card = page.locator(".card").filter(has_text="Готовим анонс")
+        expect(card.locator(".replies")).to_contain_text("+1")
+        expect(card.locator('[title="Новые вложения"]')).to_be_visible()
+        expect(page.locator(".card .fresh")).to_have_count(1)
+        page.reload()
+        expect(page.locator(".card-badges")).to_have_count(2)
+        assert stats(b, first)[:3] == (1, 1, 1)
+        page.locator('[data-tour="list"]').click()
+        expect(page.locator(".listrow .card-badges")).to_have_count(2)
+        page.locator(".updates-button").click()
+        page.locator(".updates-list a").filter(has_text="Готовим анонс").click()
+        expect(page.locator(".sheet")).to_be_visible()
+        expect(nav.locator(".board-activity b")).to_have_text(["1"])
+        assert [x["task_id"] for x in b.get(path + "/activity").json()] == [other_tid]
+        page.keyboard.press("Escape")
+        expect(page.locator(".sheet")).to_have_count(0)
+        assert a.post(
+            task + "/comments", headers=headers, data={"message": "Ещё один"}
+        ).ok
+        expect(page.locator(".listrow .replies")).to_contain_text("+1")
+        page.locator(".updates-button").click()
+        page.get_by_text("Отметить всё прочитанным", exact=True).click()
+        expect(page.locator(".updates-button")).to_have_count(0)
         expect(nav.locator(".board-activity")).to_have_count(0)
         assert stats(b, first) == (0, 0, 0, None)
-        assert stats(b, second)[:3] == (1, 1, 1)
+        assert stats(b, second)[:3] == (1, 2, 1)
         page.set_viewport_size({"width": 390, "height": 844})
         page.get_by_label("Открыть меню").click()
         expect(
             page.locator(f'.navitem[href="/boards/{second}"]:visible .board-activity b')
-        ).to_have_text(["1", "1", "1"])
+        ).to_have_text(["1", "2", "1"])
         assert a.delete(other + "/members/" + uid, headers=headers).ok
         assert b.post(
             other + "/seen", headers=headers, data={"through": old}
         ).status in (403, 404)
+        assert b.get(other + "/activity").status in (403, 404)
         assert not any(row["id"] == second for row in b.get(api + "/boards").json())
         print("Activity counters, snapshots, mobile menu and access OK")
     finally:

@@ -11,6 +11,7 @@ from kanban.modules.boards.application import (
     EnsureBacklog,
     Invite,
     Kick,
+    ListActivity,
     ListBoards,
     ListColumns,
     ListLinks,
@@ -28,6 +29,7 @@ def provider() -> Provider:
     p = Provider(scope=Scope.REQUEST)
     p.provide(SqlBoardsStore, provides=BoardsStore)
     for cls in (
+        ListActivity,
         ListBoards,
         CreateBoard,
         CreateLink,

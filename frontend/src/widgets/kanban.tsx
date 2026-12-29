@@ -1,4 +1,4 @@
-import { useBoardVisit } from "../features/board-activity";
+import { CardBadges, type Updates } from "../features/board-activity";
 import { taskNumber, useOpenSearch } from "../features/search";
 import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
@@ -37,13 +37,7 @@ const palette = [
   "#298365",
   "#c55350",
 ];
-export function Kanban({
-  bid,
-  latest,
-}: {
-  bid: string;
-  latest: string | null;
-}) {
+export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
   const params = { path: { bid } };
   const key = ["board", bid];
   const refresh = async () => {
@@ -87,7 +81,6 @@ export function Kanban({
     queryFn: async () =>
       (await api.GET("/api/v1/boards/{bid}/tasks", { params })).data ?? [],
   });
-  useBoardVisit(bid, cards.isSuccess && !isLoading && !error ? latest : null);
   const all = cards.data ?? [];
   const list = search.get("view") === "list";
   const planning = search.get("view") === "backlog";
@@ -305,6 +298,7 @@ export function Kanban({
           planning={planning}
           search={search}
           tasks={tasks}
+          updates={updates}
         />
       ) : (
         <BoardLanes>
@@ -373,6 +367,7 @@ export function Kanban({
                           ]).toString()
                         }
                       >
+                        <CardBadges item={updates?.get(t.id)} />
                         <strong>{t.title}</strong>
                         {t.description && (
                           <p className="line-clamp-2 text-muted">
@@ -417,7 +412,7 @@ export function Kanban({
       {tid && (
         <TaskPanel
           tid={tid}
-          board={{ bid, columns }}
+          board={{ bid, columns, through: updates?.get(tid)?.latest_activity }}
           close={() => filter("task", "")}
         />
       )}

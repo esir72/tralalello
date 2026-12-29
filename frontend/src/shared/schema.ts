@@ -408,6 +408,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Activity
+     * @description Unread changes on this board, grouped by task, newest first.
+     */
+    get: operations["list_activity_api_v1_boards__bid__activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/seen": {
     parameters: {
       query?: never;
@@ -419,7 +439,7 @@ export interface paths {
     put?: never;
     /**
      * Mark Seen
-     * @description Acknowledge this member's activity up to latest_activity from GET /boards.
+     * @description Acknowledge one task (task_id) or the board up to latest_activity.
      */
     post: operations["mark_seen_api_v1_boards__bid__seen_post"];
     delete?: never;
@@ -735,6 +755,25 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** CardActivity */
+    CardActivity: {
+      /**
+       * Task Id
+       * Format: uuid
+       */
+      task_id: string;
+      /** New Tasks */
+      new_tasks: number;
+      /** New Comments */
+      new_comments: number;
+      /** New Files */
+      new_files: number;
+      /**
+       * Latest Activity
+       * Format: date-time
+       */
+      latest_activity: string;
+    };
     /** CheckItem */
     CheckItem: {
       /** Text */
@@ -1034,6 +1073,8 @@ export interface components {
     };
     /** SeenData */
     SeenData: {
+      /** Task Id */
+      task_id?: string | null;
       /**
        * Through
        * Format: date-time
@@ -2160,6 +2201,37 @@ export interface operations {
         };
         content: {
           "application/json": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_activity_api_v1_boards__bid__activity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardActivity"][];
         };
       };
       /** @description Validation Error */
