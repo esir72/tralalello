@@ -77,6 +77,43 @@ with sync_playwright() as pw:
     expect(page.get_by_label("Поиск", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_have_count(0)
+    # Send real touch events, including the implicit pointer capture on a link.
+    client = page.context.new_cdp_session(page)
+    box = nav.locator("a").first.bounding_box()
+    y = box["y"] + box["height"] / 2
+
+    def touch(kind, slot=None, dy=0):
+        points = [] if slot is None else [
+            {"x": box["x"] + (slot + 0.5) * box["width"], "y": y + dy}
+        ]
+        client.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    touch("touchStart", 0)
+    touch("touchMove", 0.35)
+    touch("touchMove", 1.25)
+    expect(nav.locator("[data-preview]")).to_have_attribute("href", "/inbox")
+    offset = nav.evaluate(
+        "n=>new DOMMatrix(getComputedStyle(n,'::before').transform).m41"
+    )
+    assert abs(offset - 1.25 * box["width"]) < 2
+    expect(nav.locator("[aria-current=page]")).to_have_text("Доски")
+    touch("touchMove", 2)
+    touch("touchEnd")
+    expect(nav.locator("[aria-current=page]")).to_have_text("Мои задачи")
+    for action in ("touchCancel", "touchEnd"):
+        touch("touchStart", 2)
+        touch("touchMove", 0.8)
+        touch("touchMove", 0, -85)
+        touch(action)
+        expect(nav.locator("[data-preview]")).to_have_count(0)
+        expect(nav.locator("[aria-current=page]")).to_have_text("Мои задачи")
+    touch("touchStart", 2)
+    touch("touchMove", 3)
+    touch("touchEnd")
+    expect(page.get_by_label("Поиск", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    nav.locator('a[href="/boards"]').tap()
+    expect(nav.locator("[aria-current=page]")).to_have_text("Доски")
     page.set_viewport_size({"width": 1366, "height": 800})
     expect(nav).to_be_hidden()
     expect(page.locator("aside .searchbutton")).to_be_visible()

@@ -18,6 +18,10 @@
     margin-inline: auto;
     bottom: var(--dock-gap);
     z-index: 10;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     /* Leave room for edge swipes outside the touch target. */
@@ -65,6 +69,10 @@
       0 1px 4px #235e9d1c;
     transform: translateX(var(--offset, 0%));
   }
+  .bottom-nav:has(> [data-preview])::before {
+    transform: translateX(var(--drag-offset)) scale(1.05, 1.09);
+    transition: none;
+  }
   .bottom-nav:has(> [href="/inbox"][aria-current="page"]) {
     --offset: 100%;
   }
@@ -87,14 +95,17 @@
     color: #224261;
     background: transparent;
     white-space: nowrap;
+    -webkit-user-drag: none;
     -webkit-tap-highlight-color: transparent;
   }
   .bottom-nav .lucide {
     height: 22px;
     width: 22px;
   }
-  .shell .bottom-nav > [aria-current="page"],
-  .shell .bottom-nav > :active {
+  .shell
+    .bottom-nav:not(:has(> [data-preview]))
+    > :is([aria-current="page"], :active),
+  .shell .bottom-nav > [data-preview] {
     color: #005db6;
     font-weight: 660;
   }
