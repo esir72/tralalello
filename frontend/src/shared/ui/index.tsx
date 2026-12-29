@@ -4,11 +4,11 @@ import { MoreHorizontal, X } from "lucide-react";
 import { useRef, type ReactNode, type ComponentProps } from "react";
 import "./motion.css";
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <span className="brand">
       <img src="/shark-128.png" width="40" height="40" alt="" />
-      Тралалелло
+      <span className={compact ? "sr-only" : undefined}>Тралалелло</span>
     </span>
   );
 }
