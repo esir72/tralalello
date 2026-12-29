@@ -1,0 +1,55 @@
+"""Check mobile navigation and ensure the last card stays accessible."""
+
+import json
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+local = Path(__file__).resolve().parents[1] / ".local"
+demo = json.loads((local / "demo.json").read_text(encoding="utf-8"))
+api = demo["api"]
+headers = {"X-Kanban": "web"}
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page(
+        viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+    )
+    page.set_default_timeout(7000)
+    assert page.request.post(
+        api + "/auth/login", headers=headers, data=demo["users"][0]
+    ).ok
+    page.goto(api.removesuffix("/api/v1") + "/boards")
+    page.get_by_label("Завершить обучение").tap()
+    nav = page.locator(".bottom-nav")
+    page.locator(".tile").first.tap()
+    expect(page.locator(".lane").first).to_be_visible()
+    for width, height in [(390, 844), (320, 568), (760, 720)]:
+        page.set_viewport_size({"width": width, "height": height})
+        expect(nav.locator("[aria-current=page]")).to_have_text("Доски")
+        assert nav.evaluate("""n=>{
+          const box=n.getBoundingClientRect()
+          return Math.abs(box.bottom-innerHeight)<1 && n.scrollWidth<=n.clientWidth &&
+            [...n.children].every(c=>c.clientHeight>=44 && c.scrollWidth<=c.clientWidth)
+        }""")
+        if width == 390:
+            page.wait_for_timeout(350)
+            page.screenshot(path=local / "mobile-bottom-nav.png")
+        button = page.locator(".lane").first.locator(".newtask")
+        button.scroll_into_view_if_needed()
+        box = button.bounding_box()
+        assert box["y"] + box["height"] <= nav.bounding_box()["y"] + 1
+    page.set_viewport_size({"width": 390, "height": 844})
+    for path in ("/inbox", "/mine", "/boards"):
+        link = nav.locator(f'a[href="{path}"]')
+        link.tap()
+        expect(link).to_have_attribute("aria-current", "page")
+    nav.locator(".searchbutton").tap()
+    expect(page.get_by_label("Поиск", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.set_viewport_size({"width": 1366, "height": 800})
+    expect(nav).to_be_hidden()
+    expect(page.locator("aside .searchbutton")).to_be_visible()
+    page.request.post(api + "/auth/logout", headers=headers)
+    browser.close()
+    print("Bottom nav OK")

@@ -13,10 +13,12 @@ export function Layout({
   user,
   children,
   nav,
+  shortcuts,
 }: {
   user: Model["User"];
   children: ReactNode;
   nav?: ReactNode;
+  shortcuts: ReactNode;
 }) {
   useLive();
   const { bell, panel } = useNotifications(user.id);
@@ -39,6 +41,7 @@ export function Layout({
         Все доски
       </Link>
       {tour.launcher}
+      {shortcuts}
       {nav}
       <div className="mt-auto border-t border-line pt-3">
         <Button className="w-full" onClick={() => settings(true)}>
@@ -76,7 +79,6 @@ export function Layout({
             <Menu />
           </Button>
           <Brand />
-          <SearchButton />
           {bell(true)}
         </div>
         {panel}
@@ -94,6 +96,22 @@ export function Layout({
           </Dialog>
         )}
         <main className="workspace">{children}</main>
+        <nav className="bottom-nav" aria-label="Основная навигация">
+          <Link
+            to="/boards"
+            aria-current={
+              location.pathname === "/" ||
+              location.pathname.startsWith("/boards")
+                ? "page"
+                : undefined
+            }
+          >
+            <Layers />
+            Доски
+          </Link>
+          {shortcuts}
+          <SearchButton />
+        </nav>
         {tour.guide}
         {profile && (
           <Dialog title="Настройки профиля" close={() => settings(false)}>
