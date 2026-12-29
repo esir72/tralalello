@@ -69,8 +69,6 @@
   background: #087cd9;
 }
 .tour-zones {
-  position: absolute;
-  inset: 0;
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;
   align-items: end;
@@ -129,4 +127,98 @@
     width: 30px;
     height: 30px;
   }
+}
+
+.practice-dim,
+.practice {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+}
+.practice-dim {
+  background: #031a34ac;
+}
+.practice {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  outline: none;
+}
+.practice-stage,
+.practice .tour-tip {
+  width: min(420px, 100%);
+  flex: none;
+}
+.practice .tour-tip {
+  position: relative;
+  margin-bottom: auto;
+  max-height: none;
+}
+.practice-stage {
+  margin-top: auto;
+  background: #e6f2fc;
+  padding: 4px 10px 10px;
+  outline: 3px solid #53bbff;
+  border-radius: 17px;
+  color: #153552;
+  font-size: 14px;
+}
+.practice-stage > .row {
+  color: var(--color-ocean);
+  font-size: 13px;
+  padding-left: 4px;
+}
+.practice-stage button:not(.swipe-confirm) {
+  border-radius: 12px;
+  min-height: 40px;
+  min-width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--color-ocean);
+}
+.practice .lane-viewport,
+.practice .lanes {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+}
+.practice .lanes {
+  gap: 0;
+  overflow: hidden;
+  scroll-snap-type: x mandatory;
+}
+.practice .lanes[data-paging] {
+  scroll-snap-type: none;
+}
+.practice-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  text-align: center;
+  padding: 0 2px 3px;
+}
+.practice-page > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.practice-page > button {
+  width: 100%;
+  height: 100px;
+}
+.practice-page .card {
+  text-align: left;
+  padding: 10px 12px;
+  gap: 6px;
+  cursor: default;
+}
+.practice-result {
+  text-align: center;
+  font-size: 12px;
+  color: #30526e;
+  margin-top: 6px;
 }
