@@ -3,6 +3,7 @@ from dishka import Provider, Scope
 from kanban.modules.tasks.application import (
     AttachTask,
     BoardTasks,
+    CreateLabel,
     CreateTask,
     DeleteTask,
     DetachTask,
@@ -25,6 +26,7 @@ def provider() -> Provider:
         BoardTasks,
         GetTask,
         ListLabels,
+        CreateLabel,
         CreateTask,
         EditTask,
         DeleteTask,

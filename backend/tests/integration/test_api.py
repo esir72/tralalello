@@ -138,6 +138,12 @@ async def test_workspace() -> None:
         assert (await a.patch(idea_url, json=plan)).is_success
         assert (await b.get("labels", params={"bid": bid})).json() == {"idea": "#118866"}
         assert (await a.get("labels")).json() == {}
+        label = dict(name="Review", color="#556677")
+        assert (await b.post("labels", params={"bid": second}, json=label)).status_code == 403
+        assert (await b.post("labels", params={"bid": bid}, json=label)).is_success
+        assert (await a.get("labels", params={"bid": bid})).json()["Review"] == "#556677"
+        assert (await a.post("labels", json=label)).json() == {"Review": "#556677"}
+        assert (await b.get("labels")).json() == {}
         del plan["fields"]["label_colors"]
         assert (await a.patch(path, json=dict(cid=backlog, version=2))).is_success
         parked = (await a.get(idea_url)).json()

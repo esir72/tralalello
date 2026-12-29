@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from kanban.modules.tasks.application import (
     AttachTask,
     BoardTasks,
+    CreateLabel,
     CreateTask,
     DeleteTask,
     DetachTask,
@@ -159,6 +160,20 @@ async def my_tasks(
     action: FromDishka[MyTasks],
 ) -> list[Task]:
     return await action.execute()
+
+
+class NewLabel(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=40)
+    color: str = Field(pattern="^#[0-9a-fA-F]{6}$")
+
+
+@router.post("/labels")
+async def create_label(
+    action: FromDishka[CreateLabel], data: NewLabel, bid: UUID | None = None
+) -> dict[str, str | None]:
+    """Add a board or personal label. Existing names retain their original color."""
+    return await action.execute(bid, data.name, data.color)
 
 
 @router.get("/labels")

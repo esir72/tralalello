@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Plus, X, Palette } from "lucide-react";
-import { api, type Model } from "../shared/api";
+import { api, cache, type Model } from "../shared/api";
 import { Loading, Button, Problem } from "../shared/ui";
 
 const labelColors = [
@@ -123,8 +123,17 @@ export function LabelPicker({
   const [open, show] = useState(false);
   const [query, search] = useState("");
   const [color, choose] = useState(labelColors[0]!);
+  const queryKey = ["labels", bid ?? "inbox"];
+  const saveLabel = useMutation({
+    mutationFn: async (body: Choice) =>
+      (await api.POST("/api/v1/labels", { params: { query: { bid } }, body }))
+        .data!,
+    onSuccess: (labels) => {
+      cache.setQueryData(queryKey, labels);
+    },
+  });
   const { data, error, isPending } = useQuery({
-    queryKey: ["labels", bid ?? "inbox"],
+    queryKey,
     enabled: open,
     queryFn: async () =>
       (await api.GET("/api/v1/labels", { params: { query: { bid } } })).data!,
@@ -132,6 +141,10 @@ export function LabelPicker({
   const catalog = new Map<string, Choice>();
   for (const [name, value] of Object.entries(data ?? {}))
     catalog.set(name.toLowerCase(), { name, color: value ?? labelColor(name) });
+  if (saveLabel.isPending) {
+    const item = saveLabel.variables;
+    catalog.set(item.name.toLowerCase(), item);
+  }
   for (const item of selected) catalog.set(item.name.toLowerCase(), item);
   const name = query.trim();
   const term = name.toLowerCase();
@@ -146,7 +159,8 @@ export function LabelPicker({
     else if (!full) select([...selected, item]);
   }
   function create() {
-    if (canCreate && !full) {
+    if (canCreate && !full && !saveLabel.isPending) {
+      saveLabel.mutate({ name, color });
       toggle({ name, color });
       search("");
       show(false);
@@ -175,6 +189,14 @@ export function LabelPicker({
           )}
         </Button>
       </div>
+      {saveLabel.isError && (
+        <div role="alert">
+          Не удалось сохранить метку в списке.{" "}
+          <Button onClick={() => saveLabel.mutate(saveLabel.variables)}>
+            Повторить
+          </Button>
+        </div>
+      )}
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {selected.map((item) => (
@@ -277,7 +299,11 @@ export function LabelPicker({
                     />
                   </label>
                 </div>
-                <Button className="primary" onClick={create}>
+                <Button
+                  className="primary"
+                  disabled={saveLabel.isPending}
+                  onClick={create}
+                >
                   <Plus />
                   Создать метку
                 </Button>
