@@ -54,7 +54,7 @@ export function Layout({
       <div className="shell">
         <aside className={small ? "narrow" : ""}>
           <div className="row justify-between">
-            {!small && <Brand />}
+            <Brand compact={small} />
             <Button
               aria-label={small ? "Развернуть меню" : "Свернуть меню"}
               onClick={() => collapse(!small)}

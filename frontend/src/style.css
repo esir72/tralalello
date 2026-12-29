@@ -291,6 +291,16 @@ textarea {
 .shell > aside.narrow {
   width: 62px;
   padding: 24px 5px;
+  align-items: center;
+}
+.shell > aside.narrow > .row:first-child {
+  flex-direction: column;
+  gap: inherit;
+  margin-bottom: 0;
+}
+.shell > aside.narrow .btn {
+  width: 44px;
+  height: 44px;
 }
 .navitem {
   padding: 10px;
