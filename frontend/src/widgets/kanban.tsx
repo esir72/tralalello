@@ -351,6 +351,12 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
                 />
               </div>
               <div className="cards">
+                {!q && !filterCount && !cards.error && (
+                  <div className="empty-lane">
+                    <img src="/shark-128.png" width="72" height="72" alt="" />
+                    <strong>Здесь пока нет задач</strong>
+                  </div>
+                )}
                 {tasks(c.id).map((t) => (
                   <DraggableCard key={t.id} id={t.id}>
                     <div className="card" {...priorityProps(t.priority)}>
@@ -375,6 +381,9 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
                         )}
                         <div className="row flex-wrap">
                           <small>#{t.number}</small>
+                          {t.priority === "high" && (
+                            <span className="urgent">Высокий</span>
+                          )}
                           <Meta task={t} />
                           {t.description && <AlignLeft />}
                           {t.placements.length > 1 && (

@@ -4,6 +4,7 @@ import * as M from "@radix-ui/react-dropdown-menu";
 import { MoreHorizontal, X } from "lucide-react";
 import { useRef, type ReactNode, type ComponentProps } from "react";
 import "./motion.css";
+import { useSwipeDismiss } from "./swipe-dismiss";
 
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -40,16 +41,21 @@ export function Dialog({
   close,
   children,
   side = false,
+  allowSwipeClose,
   dismissDisabled = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   side?: boolean;
+  allowSwipeClose?: () => boolean;
   dismissDisabled?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeDismiss(() => {
+    if (!dismissDisabled && allowSwipeClose?.()) dismiss();
+  });
   // The parent unmounts this dialog on close. Keep it mounted for the exit only.
   function dismiss() {
     if (dismissDisabled) return;
@@ -95,6 +101,15 @@ export function Dialog({
       <D.Portal>
         <D.Overlay ref={veil} className="veil" />
         <D.Content
+          {...(allowSwipeClose && swipe)}
+          onPointerDownOutside={(event) => {
+            // A full-width sheet only exposes its backdrop during motion.
+            if (
+              allowSwipeClose &&
+              panel.current?.offsetWidth === window.innerWidth
+            )
+              event.preventDefault();
+          }}
           ref={panel}
           className={side ? "sheet" : "modal"}
           aria-describedby={undefined}

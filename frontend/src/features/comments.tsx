@@ -1,3 +1,4 @@
+import { SendHorizontal } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { usePeople } from "./properties";
 import type { Model } from "../shared/api";
@@ -5,12 +6,17 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, cache } from "../shared/api";
 import { Button, Problem } from "../shared/ui";
 import { useState, useRef, useEffect } from "react";
-export function Comments({ task }: { task: Model["Task"] }) {
+export function Comments({
+  task,
+  input,
+}: {
+  task: Model["Task"];
+  input: React.RefObject<HTMLInputElement | null>;
+}) {
   const tid = task.id;
   const [paramsURL] = useSearchParams();
   const target = paramsURL.get("comment");
   const people = Array.from(usePeople({ task }).values());
-  const input = useRef<HTMLInputElement>(null);
   const [message, set] = useState("");
   const tail = message.match(/(?:^|\s)@([^@]*)$/)?.[1]?.toLowerCase();
   const suggestions =
@@ -114,11 +120,13 @@ export function Comments({ task }: { task: Model["Task"] }) {
           disabled={post.isPending}
         />
         <Button
-          className="primary"
+          className="primary send-comment"
+          aria-label="Отправить"
           type="submit"
           disabled={!message.trim() || post.isPending}
         >
-          Отправить
+          <SendHorizontal aria-hidden="true" />
+          <span>Отправить</span>
         </Button>
       </form>
     </section>
