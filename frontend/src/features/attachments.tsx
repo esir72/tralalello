@@ -5,7 +5,7 @@ import { Paperclip, Download, X, Trash2 } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import { Loading, Button, Problem } from "../shared/ui";
 
-const maxMB = import.meta.env.MODE === "vercel" ? 4 : 25;
+const maxMB = 25;
 const path = "/api/v1/tasks/{tid}/attachments";
 function size(n: number) {
   return n < 1024 * 1024

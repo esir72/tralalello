@@ -9,10 +9,6 @@ from kanban.modules.attachments.infrastructure import PillowRenderer, S3Objects,
 
 
 def storage(settings: Settings) -> a.Objects:
-    if settings.use_blob:
-        from kanban.modules.attachments.blob import BlobObjects
-
-        return BlobObjects()
     return S3Objects(
         settings.s3_endpoint,
         settings.s3_access.get_secret_value(),

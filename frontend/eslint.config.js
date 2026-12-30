@@ -3,7 +3,7 @@ import hooks from "eslint-plugin-react-hooks";
 import ts from "typescript-eslint";
 
 export default [
-  { ignores: ["dist/", "dist-vercel/", ".vercel/"] },
+  { ignores: ["dist/"] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { files: ["**/*.tsx"], ...hooks.configs.flat.recommended },
