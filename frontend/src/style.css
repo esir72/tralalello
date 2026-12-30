@@ -401,6 +401,15 @@ textarea {
   flex-direction: column;
   gap: 24px;
 }
+.boardspace[data-panning],
+.boardspace[data-panning] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.boardspace[data-panning] .lanes {
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+}
 .lane-viewport {
   display: contents;
 }
