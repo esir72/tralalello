@@ -1,6 +1,7 @@
 """Provision an empty dedicated Neon project, then run Alembic over TLS."""
 
 import asyncio
+import os
 import secrets
 import shutil
 import ssl
@@ -15,10 +16,6 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 root = Path(__file__).resolve().parents[1]
-env = dotenv_values(root / ".local/.env.vercel.production")
-url = make_url(env["DATABASE_URL_UNPOOLED"]).set(
-    drivername="postgresql+asyncpg", query={}
-)
 
 
 def upgrade(connection):
@@ -28,15 +25,28 @@ def upgrade(connection):
 
 
 async def main():
+    automated = "MIGRATION_DSN" in os.environ
+    dsn_value = (
+        os.environ["MIGRATION_DSN"]
+        if automated
+        else dotenv_values(root / ".local/.env.vercel.production")["DATABASE_URL_UNPOOLED"]
+    )
+    url = make_url(dsn_value).set(drivername="postgresql+asyncpg", query={})
     engine = create_async_engine(
         url, hide_parameters=True, connect_args={"ssl": ssl.create_default_context()}
     )
     try:
         async with engine.begin() as conn:
-            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS kanban"))
+            if automated:
+                if not await conn.scalar(text("SELECT to_regclass('kanban.alembic_version')")):
+                    raise RuntimeError("Initialize the target database first")
+            else:
+                await conn.execute(text("CREATE SCHEMA IF NOT EXISTS kanban"))
             if not await conn.scalar(
                 text("SELECT 1 FROM pg_roles WHERE rolname='kanban_app'")
             ):
+                if automated:
+                    raise RuntimeError("Missing application role")
                 password = secrets.token_hex(32)
                 await conn.exec_driver_sql(
                     f"CREATE ROLE kanban_app LOGIN PASSWORD '{password}'"
