@@ -22,6 +22,7 @@ for source in (root / "backend/src/kanban").rglob("*.py"):
     shutil.copyfile(source, dest)
 shutil.copyfile(root / "infrastructure/vercel/index.py", stage / "api/index.py")
 shutil.copyfile(root / "infrastructure/vercel/vercel.json", stage / "vercel.json")
+shutil.copyfile(root / "infrastructure/vercel/uv.lock", stage / "uv.lock")
 shutil.copyfile(root / "mcp-server/server.py", stage / "mcp_server.py")
 deps = set()
 for project in ("backend", "mcp-server"):
