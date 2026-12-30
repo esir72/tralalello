@@ -36,7 +36,21 @@ with sync_playwright() as pw:
     ids = []
     try:
         cols = request.get(api + path + "/columns").json()
-        tid = post(path + "/tasks", {"title": "Макеты", "cid": cols[0]["id"]})
+        tid = post(
+            path + "/tasks",
+            {
+                "title": "Макеты",
+                "cid": cols[0]["id"],
+                "fields": {
+                    "start_date": "2027-01-10",
+                    "due": "2027-01-15",
+                    "priority": "normal",
+                    "labels": [],
+                    "checklist": [],
+                    "assignee": "keep",
+                },
+            },
+        )
         ids.append(tid)
         url = api.removesuffix("/api/v1") + path + "?task=" + tid
         endpoint = api + "/tasks/" + tid
@@ -48,6 +62,12 @@ with sync_playwright() as pw:
                 page.set_viewport_size({"width": 390, "height": 812})
             page.goto(url)
             expect(title).to_have_value("Макеты" if i < 2 else f"Правка {i - 1}")
+            expect(form.locator("input[type=date]")).to_have_count(1)
+            deadline = form.get_by_label("Дедлайн")
+            if i == 2:
+                deadline.fill("2027-01-05")
+            if i == 3:
+                deadline.fill("")
             before = request.get(endpoint).json()["version"]
             if i:
                 title.fill(f"Правка {i}")
@@ -80,6 +100,10 @@ with sync_playwright() as pw:
                 close.click()
             expect(form).to_have_count(0)
             saved = request.get(endpoint).json()
+            assert saved["due"] == (
+                "2027-01-15" if i < 2 else "2027-01-05" if i == 2 else None
+            )
+            assert saved["start_date"] == ("2027-01-10" if i < 2 else None)
             assert saved["version"] == before + bool(i)
             assert saved["title"] == (f"Правка {i}" if i else "Макеты")
         print("Autosave OK")

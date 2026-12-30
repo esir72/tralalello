@@ -23,35 +23,6 @@ export function usePeople({ task, bid }: Draft) {
     boards.flatMap((b) => b.data ?? []).map((p) => [p.id, p.name]),
   );
 }
-export function Dates({
-  start,
-  due,
-}: {
-  start?: string | null;
-  due?: string | null;
-}) {
-  const [first, setFirst] = useState(start ?? "");
-  return (
-    <div className="fields">
-      <Field
-        type="date"
-        name="start_date"
-        label="Начало по плану"
-        value={first}
-        onChange={(event) => setFirst(event.target.value)}
-      />
-      <Field
-        type="date"
-        name="due"
-        label="Срок"
-        defaultValue={due ?? ""}
-        required={!!first}
-        min={first || undefined}
-      />
-    </div>
-  );
-}
-
 export function Properties({ task, bid }: Draft) {
   const people = usePeople({ task, bid });
   const [items, update] = useState(() =>
@@ -71,8 +42,13 @@ export function Properties({ task, bid }: Draft) {
             <option value="high">Высокий</option>
           </select>
         </label>
+        <Field
+          type="date"
+          name="due"
+          label="Дедлайн"
+          defaultValue={task?.due ?? ""}
+        />
       </div>
-      <Dates start={task?.start_date} due={task?.due} />
       <label>
         Исполнитель
         <select name="assignee" defaultValue="keep">
@@ -145,7 +121,6 @@ export function fields(form: FormData): Model["Properties"] {
     assignee: String(form.get("assignee")),
     priority: form.get("priority") as Model["Properties"]["priority"],
     due: String(form.get("due")) || null,
-    start_date: String(form.get("start_date") || "") || null,
     labels: selected.map((item) => item.name),
     label_colors: Object.fromEntries(
       selected.map((item) => [item.name, item.color]),
