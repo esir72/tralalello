@@ -63,7 +63,8 @@ with sync_playwright() as pw:
                 expect(tip).to_be_in_viewport(ratio=0.99)
                 return
             assert tip.evaluate("""el=>{
-              const a=el.getBoundingClientRect(),b=document.querySelector('.tour-light').getBoundingClientRect()
+              const a=el.getBoundingClientRect()
+              const b=document.querySelector('.tour-light').getBoundingClientRect()
               return a.right<=innerWidth && a.left>=0 && a.bottom<=innerHeight+1 && a.top>=0 &&
                (a.bottom<=b.top || b.bottom<=a.top || a.left>=b.right || b.left>=a.right)
             }"""), title

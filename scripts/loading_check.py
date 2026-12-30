@@ -23,7 +23,7 @@ with sync_playwright() as pw:
             api + "/auth/login", headers={"X-Kanban": "web"}, data=demo["users"][0]
         ).ok
         pending = []
-        page.route("**/api/v1/auth/me", lambda route: pending.append(route), times=1)
+        page.route("**/api/v1/auth/me", pending.append, times=1)
         page.goto(url, wait_until="domcontentloaded")
         expect(page.locator(".startup h1")).to_have_text("Тралалелло")
         page.wait_for_timeout(450)
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         retry = page.get_by_role("button", name="Попробовать снова")
         expect(retry).to_be_visible()
         page.screenshot(path=local / f"retry-{width}.png")
-        page.route("**/api/v1/boards", lambda route: pending.append(route), times=1)
+        page.route("**/api/v1/boards", pending.append, times=1)
         retry.click()
         expect(page.locator(".loading-board")).to_be_visible()
         pending.pop().continue_()

@@ -1,6 +1,12 @@
 import { DesktopPractice } from "./desktop-practice";
 import * as D from "@radix-ui/react-dialog";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { RotateCcw } from "lucide-react";
 import type { Model } from "../shared/api";
 import {
@@ -75,21 +81,21 @@ export function Practice({
       { id: "sample", board_id: "demo", column_id: column, version: 1 },
     ],
   };
-  function locate() {
+  const locate = useCallback(() => {
     const strip = stage.current?.querySelector(".lanes");
     if (strip)
       strip.scrollTo({
         left: strip.clientWidth * (backlog ? 0 : Number(column)),
         behavior: "instant",
       });
-  }
+  }, [backlog, column]);
   useLayoutEffect(() => {
     if (!ready || mode === "drag") return;
     locate();
     const observer = new ResizeObserver(locate);
     observer.observe(stage.current!);
     return () => observer.disconnect();
-  }, [column, backlog, mode, ready]);
+  }, [locate, mode, ready]);
   if (!ready) return null;
   if (mode === "drag")
     return <DesktopPractice finish={finish}>{children}</DesktopPractice>;
