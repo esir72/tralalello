@@ -36,7 +36,7 @@ class SqlTasksStore:
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
  SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
  v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name,
- (SELECT count(*) FROM attachments a WHERE a.task_id=t.id), t.label_colors
+ (SELECT count(*) FROM attachments a WHERE a.task_id=t.id), t.label_colors,t.start_date
  FROM tasks t
  LEFT JOIN users u ON u.id=t.assignee AND (u.id=:uid OR EXISTS(
  SELECT FROM visible vv JOIN board_members bm USING(board_id)
@@ -74,6 +74,7 @@ class SqlTasksStore:
                     row[15],
                     row[16],
                     row[17],
+                    row[18],
                 ),
             )
             if row[6]:
@@ -92,7 +93,10 @@ class SqlTasksStore:
 
     async def clear_due(self, tid: UUID) -> None:
         await self.db.execute(
-            text("UPDATE tasks SET due=NULL,version=version+1 WHERE id=:tid AND due IS NOT NULL"),
+            text(
+                "UPDATE tasks SET start_date=NULL,due=NULL,version=version+1 "
+                "WHERE id=:tid AND due IS NOT NULL"
+            ),
             dict(tid=tid),
         )
 
@@ -157,6 +161,8 @@ class SqlTasksStore:
             result = await self.db.scalar(
                 text("""WITH props AS (SELECT CAST(:attrs AS jsonb) val)
  UPDATE tasks SET priority=val->>'priority',due=(val->>'due')::date,
+ start_date=CASE WHEN val ? 'start_date' THEN (val->>'start_date')::date
+ WHEN tasks.start_date <= (val->>'due')::date THEN tasks.start_date END,
  label_colors=coalesce((SELECT jsonb_object_agg(k,v) FROM jsonb_each_text(
  tasks.label_colors || coalesce(val->'label_colors','{}'::jsonb)) e(k,v)
  WHERE (val->'labels') ? k),'{}'::jsonb),

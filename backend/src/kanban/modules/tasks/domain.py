@@ -30,6 +30,7 @@ class Task:
     assigned_name: str | None
     attachment_count: int
     label_colors: dict[str, str]
+    start_date: date | None
 
 
 class TaskAccessPolicy:
