@@ -77,8 +77,11 @@ with sync_playwright() as pw:
                 page.mouse.click(15, 100)
             elif i == 3:
                 page.locator(".sheet").evaluate("""el=>{
-                for(const [type,x] of [["touchstart",50],["touchmove",320],["touchend",320]]){
-                el.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:[new Touch({identifier:1,target:el,clientX:x,clientY:100})]}))}
+                    const moves = [["touchstart",50], ["touchmove",320], ["touchend",320]];
+                    for (const [type,x] of moves) {
+                        const touch = new Touch({identifier:1,target:el,clientX:x,clientY:100});
+                        el.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:[touch]}));
+                    }
                 }""")
             elif i == 4:
                 page.route(

@@ -40,7 +40,7 @@ with sync_playwright() as pw:
 
         page.locator(".newtask").first.click()
         page.locator(".sheet [name=title]").fill(title)
-        page.locator(".sheet textarea").fill("Описание")
+        page.locator(".sheet [name=body]").fill("Описание")
         page.locator(".sheet [name=priority]").select_option("high")
         picker = page.locator("input[type=file]")
         files = [
