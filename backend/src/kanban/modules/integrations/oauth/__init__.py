@@ -1,1 +1,1 @@
-"""OAuth authorization for the registered ChatGPT public client."""
+"""OAuth authorization for the registered ChatGPT and Codex public clients."""

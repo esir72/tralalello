@@ -14,7 +14,8 @@ pytestmark = pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="isolat
 
 
 @pytest.mark.asyncio
-async def test_chatgpt() -> None:
+@pytest.mark.parametrize("native", [False, True], ids=["chatgpt", "codex"])
+async def test_oauth(native: bool) -> None:
     settings = Settings(public_host="tasks.example.org")
     assert settings.db_name == "kanban_test"
     app = create_app(settings)
@@ -36,8 +37,16 @@ async def test_chatgpt() -> None:
         uid = (await c.get("/api/v1/auth/me")).json()["id"]
         verifier = token_urlsafe(48)
         challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).decode().rstrip("=")
-        callback = "https://chatgpt.com/connector_platform_oauth_redirect"
-        client = "https://chatgpt.com/oauth/client.json"
+        web_pair = (
+            "https://chatgpt.com/oauth/client.json",
+            "https://chatgpt.com/connector_platform_oauth_redirect",
+        )
+        local_pair = (
+            "https://chatgpt.com/oauth/codex/client.json",
+            "http://127.0.0.1:53261/callback",
+        )
+        client, callback = local_pair if native else web_pair
+        other_client, other_callback = web_pair if native else local_pair
         auth = dict(
             response_type="code",
             client_id=client,
@@ -53,6 +62,16 @@ async def test_chatgpt() -> None:
         assert (await c.post(consent, json=decision)).status_code == 403
         for field in ("client_id", "redirect_uri"):
             bad = dict(decision, query=urlencode({**auth, field: "https://other.invalid"}))
+            assert (await c.post(consent, json=bad, headers=web)).status_code == 400
+        for invalid in [
+            other_callback,
+            "http://localhost.evil.invalid:1234/callback",
+            "http://127.0.0.1:65536/callback",
+            "http://127.0.0.1:4567/callback?x=1",
+            "http://localhost:4321/other",
+            "http://localhost@evil.invalid/callback",
+        ]:
+            bad = dict(decision, query=urlencode(dict(auth, redirect_uri=invalid)))
             assert (await c.post(consent, json=bad, headers=web)).status_code == 400
         for field, value, error in [
             ("resource", host, "invalid_target"),
@@ -87,6 +106,11 @@ async def test_chatgpt() -> None:
                 ("redirect_uri", host),
             ]:
                 assert (await c.post(endpoint, data={**fields, key: wrong})).status_code == 400
+            wrong_client = dict(fields, client_id=other_client, redirect_uri=other_callback)
+            assert (await c.post(endpoint, data=wrong_client)).status_code == 400
+            if native:
+                wrong_port = dict(fields, redirect_uri="http://127.0.0.1:53262/callback")
+                assert (await c.post(endpoint, data=wrong_port)).status_code == 400
             issued = await c.post(endpoint, data=fields)
             assert issued.status_code == 200 and issued.headers["cache-control"] == "no-store"
             assert (await c.post(endpoint, data=fields)).status_code == 400
@@ -99,6 +123,8 @@ async def test_chatgpt() -> None:
             refresh = dict(
                 grant_type="refresh_token", client_id=client, refresh_token=tokens["refresh_token"]
             )
+            wrong_refresh = dict(refresh, client_id=other_client)
+            assert (await c.post(endpoint, data=wrong_refresh)).status_code == 400
             new = (await c.post(endpoint, data=refresh)).json()
             assert (await c.get("/api/v1/auth/me", headers=bearer)).status_code == 401
             current = {"Authorization": "Bearer " + new["access_token"]}
@@ -107,7 +133,8 @@ async def test_chatgpt() -> None:
                 assert (await c.post(endpoint, data=refresh)).status_code == 400
             else:
                 grants = (await c.get("/api/v1/tokens")).json()
-                assert len(grants) == 1 and grants[0]["name"] == "ChatGPT · MCP"
+                name = "Codex · MCP" if native else "ChatGPT · MCP"
+                assert len(grants) == 1 and grants[0]["name"] == name
                 assert (await c.delete("/api/v1/tokens/" + grants[0]["id"], headers=web)).is_success
             assert (await c.get("/api/v1/auth/me", headers=current)).status_code == 401
             assert (
