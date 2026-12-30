@@ -1,17 +1,23 @@
 import { offerTourAfterSignup } from "../features/tour";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Loading, Brand, Button, Field, Problem } from "../shared/ui";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { api, cache, me } from "../shared/api";
+import { api, cache, me, type Model } from "../shared/api";
 import { useMutation } from "@tanstack/react-query";
 const form = z.object({
   name: z.string().optional(),
   email: z.email("Проверьте адрес почты"),
   password: z.string().min(8, "Минимум 8 символов"),
 });
-export function Auth({ invite = false }: { invite?: boolean }) {
+export function Auth({
+  invite = false,
+  oauth = false,
+}: {
+  invite?: boolean;
+  oauth?: boolean;
+}) {
   const [signup, toggle] = useState(false);
   const {
     register,
@@ -32,70 +38,137 @@ export function Auth({ invite = false }: { invite?: boolean }) {
     },
   });
   return (
+    <AuthLayout>
+      <form onSubmit={handleSubmit((v) => login.mutate(v))}>
+        <h1>{signup ? "Создать аккаунт" : "Вход в аккаунт"}</h1>
+        {oauth && (
+          <p>
+            Войдите в Тралалелло, чтобы выбрать, разрешить ли ChatGPT доступ к
+            задачам.
+          </p>
+        )}
+        {invite && (
+          <p>
+            Войдите или создайте аккаунт, чтобы принять приглашение на доску.
+          </p>
+        )}
+        {signup && (
+          <Field
+            label="Имя"
+            autoComplete="name"
+            required
+            maxLength={64}
+            pattern=".*\S.*"
+            {...register("name")}
+          />
+        )}
+        <Field
+          label="Почта"
+          type="email"
+          placeholder="name@example.com"
+          autoComplete="email"
+          required
+          {...register("email")}
+        />
+        <Field
+          label="Пароль"
+          placeholder="От 8 символов"
+          type="password"
+          autoComplete={signup ? "new-password" : "current-password"}
+          required
+          maxLength={128}
+          {...register("password")}
+        />
+        {(errors.email || errors.password) && (
+          <p role="alert">
+            {errors.email?.message ?? errors.password?.message}
+          </p>
+        )}
+        <Problem error={login.error} />
+        <Button type="submit" className="primary" disabled={login.isPending}>
+          {login.isPending ? (
+            <Loading
+              fallback={signup ? "Зарегистрироваться" : "Войти"}
+              label={signup ? "Создаём аккаунт" : "Входим"}
+            />
+          ) : signup ? (
+            "Зарегистрироваться"
+          ) : (
+            "Войти"
+          )}
+        </Button>
+        <Button
+          onClick={() => {
+            login.reset();
+            toggle(!signup);
+          }}
+        >
+          {signup ? "Уже есть аккаунт? Войти" : "Создать аккаунт"}
+        </Button>
+      </form>
+    </AuthLayout>
+  );
+}
+
+export function ChatGPTConsent({ user }: { user: Model["User"] }) {
+  const decision = useMutation({
+    mutationFn: async (allow: boolean) => {
+      const response = await fetch("/api/v1/oauth/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Kanban": "web" },
+        body: JSON.stringify({
+          allow,
+          user_id: user.id,
+          query: location.search.slice(1),
+        }),
+      });
+      if (!response.ok)
+        throw new Error(
+          "Запрос недействителен. Начните подключение заново в ChatGPT.",
+        );
+      const result: { redirect: string } = await response.json();
+      location.replace(result.redirect);
+    },
+  });
+  return (
+    <AuthLayout>
+      <div className="grid min-w-0 gap-5">
+        <h1>Подключить ChatGPT?</h1>
+        <p className="break-all">{user.email}</p>
+        <p>
+          ChatGPT сможет читать ваши доски, колонки и входящие, создавать и
+          редактировать задачи, добавлять их на доски и перемещать между
+          колонками.
+        </p>
+        <p>
+          Изменения общих задач увидят другие участники. Отозвать доступ можно в
+          профиле в разделе «Личные токены».
+        </p>
+        <Problem error={decision.error} />
+        <Button
+          className="primary"
+          disabled={decision.isPending}
+          onClick={() => decision.mutate(true)}
+        >
+          Разрешить доступ
+        </Button>
+        <Button
+          disabled={decision.isPending}
+          onClick={() => decision.mutate(false)}
+        >
+          Отказать
+        </Button>
+      </div>
+    </AuthLayout>
+  );
+}
+
+function AuthLayout({ children }: { children: ReactNode }) {
+  return (
     <main className="auth">
       <section>
         <Brand />
-        <form onSubmit={handleSubmit((v) => login.mutate(v))}>
-          <h1>{signup ? "Создать аккаунт" : "Вход в аккаунт"}</h1>
-          {invite && (
-            <p>
-              Войдите или создайте аккаунт, чтобы принять приглашение на доску.
-            </p>
-          )}
-          {signup && (
-            <Field
-              label="Имя"
-              autoComplete="name"
-              required
-              maxLength={64}
-              pattern=".*\S.*"
-              {...register("name")}
-            />
-          )}
-          <Field
-            label="Почта"
-            type="email"
-            placeholder="name@example.com"
-            autoComplete="email"
-            required
-            {...register("email")}
-          />
-          <Field
-            label="Пароль"
-            placeholder="От 8 символов"
-            type="password"
-            autoComplete={signup ? "new-password" : "current-password"}
-            required
-            maxLength={128}
-            {...register("password")}
-          />
-          {(errors.email || errors.password) && (
-            <p role="alert">
-              {errors.email?.message ?? errors.password?.message}
-            </p>
-          )}
-          <Problem error={login.error} />
-          <Button type="submit" className="primary" disabled={login.isPending}>
-            {login.isPending ? (
-              <Loading
-                fallback={signup ? "Зарегистрироваться" : "Войти"}
-                label={signup ? "Создаём аккаунт" : "Входим"}
-              />
-            ) : signup ? (
-              "Зарегистрироваться"
-            ) : (
-              "Войти"
-            )}
-          </Button>
-          <Button
-            onClick={() => {
-              login.reset();
-              toggle(!signup);
-            }}
-          >
-            {signup ? "Уже есть аккаунт? Войти" : "Создать аккаунт"}
-          </Button>
-        </form>
+        {children}
       </section>
       <aside aria-hidden="true">
         <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
