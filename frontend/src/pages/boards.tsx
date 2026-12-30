@@ -30,6 +30,7 @@ import {
 } from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
+import { boardPan } from "../features/board-pan";
 import { Kanban } from "../widgets/kanban";
 import { Inbox, InboxLink } from "./inbox";
 const colors = [
@@ -353,7 +354,7 @@ function Workspace({
       </p>
     );
   return (
-    <section className="boardspace" key={board.id}>
+    <section className="boardspace" key={board.id} ref={boardPan}>
       <header className="row flex-wrap">
         <span className="mr-2 shrink-0">
           <Mark board={board} />
