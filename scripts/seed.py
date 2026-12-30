@@ -12,7 +12,7 @@ import httpx
 base = os.getenv("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 local = Path(__file__).resolve().parents[1] / ".local"
 local.mkdir(exist_ok=True)
-path = local / "demo.json"
+path = local / ("demo.json" if base == "http://localhost:8080/api/v1" else "demo-production.json")
 if not path.exists():
     users = [
         {
@@ -76,7 +76,8 @@ colors = [
 ]
 lanes = {}
 for i, title in enumerate(titles):
-    if title not in boards:
+    created = title not in boards
+    if created:
         boards[title] = request(
             "boards",
             {
@@ -89,12 +90,26 @@ for i, title in enumerate(titles):
     route = f"boards/{bid}/"
     if i < 7 and people[1] not in [p["id"] for p in request(route + "members")]:
         request(route + "members", {"email": users[1]["email"]})
-    existing = {c["title"]: c["id"] for c in request(route + "columns")}
+    columns = request(route + "columns")
+    existing = {c["title"]: c["id"] for c in columns}
     names = (
         ["Запланировано", "В процессе", "Проверка", "В релизе"]
         if i == 1
         else ["К выполнению", "В работе", "Проверка", "Готово"]
     )
+    if created and i == 1 and len(columns) == len(names):
+        # Adapt only the freshly created roadmap. Keep user customisations on reruns.
+        for column, name in zip(columns, names, strict=True):
+            existing[name] = request(
+                route + "columns",
+                {
+                    "cid": column["id"],
+                    "title": name,
+                    "color": column["color"],
+                    "completed": column["completed"],
+                },
+                "PUT",
+            )
     lanes[bid] = [
         existing.get(n)
         or request(

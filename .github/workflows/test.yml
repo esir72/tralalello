@@ -5,12 +5,17 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.6"
       - name: Python
         working-directory: backend
         run: |
@@ -25,6 +30,18 @@ jobs:
           npm ci
           npm run lint
           npm run build
+          npm run build:vercel
+      - name: Verify Vercel package locally
+        run: |
+          backend/.venv/bin/python scripts/stage_vercel.py
+          cd .local/tralalello
+          uv sync --locked
+          export VERCEL_PROJECT_PRODUCTION_URL=example.invalid
+          nonce=$(openssl rand -hex 16)
+          export KANBAN_DSN="postgresql://kanban_app:$nonce@localhost/kanban"
+          uv run --locked python -c "from api.index import app; assert app"
+          tar --exclude=__pycache__ -czf ../../vercel.tar.gz \
+            public api kanban mcp_server.py pyproject.toml uv.lock vercel.json .vercelignore
       - name: Integration
         run: |
           docker compose config -q
@@ -36,3 +53,71 @@ jobs:
           uv sync --locked
           uv run python smoke.py http://localhost:8080 stdio
           uv run python smoke.py http://localhost:8080 http://localhost:8080/mcp
+          uv run python smoke.py http://localhost:8080 http://localhost:8080/mcp --oauth
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
+        with:
+          name: vercel-package
+          path: vercel.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: verify
+    if: >-
+      github.event_name == 'push' &&
+      ((github.ref == 'refs/heads/master' && vars.ENABLE_VERCEL_PRODUCTION == 'true') ||
+       (github.ref == 'refs/heads/develop' && vars.ENABLE_VERCEL_STAGING == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ github.ref == 'refs/heads/master' && 'production' || 'staging' }}
+    concurrency:
+      group: vercel-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vercel-package
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.6"
+      - name: Prepare release
+        run: |
+          mkdir -p .local/tralalello
+          tar -xzf vercel.tar.gz -C .local/tralalello
+          uv sync --directory backend --locked --no-dev
+          npm install --global vercel@69.11.1
+      - name: Check target and branch tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
+        run: |
+          test -n "$VERCEL_TOKEN" && test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID" || exit 1
+          [[ "$PUBLIC_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+      - name: Upgrade existing database
+        env:
+          MIGRATION_DSN: ${{ secrets.MIGRATION_DSN }}
+        run: |
+          test -n "$MIGRATION_DSN"
+          backend/.venv/bin/python scripts/vercel_db.py
+      - name: Publish to the selected Vercel project
+        working-directory: .local/tralalello
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Check readiness
+        env:
+          PUBLIC_HOST: ${{ vars.PUBLIC_HOST }}
+        run: curl --retry 5 --retry-all-errors --max-time 15 -fsS "https://$PUBLIC_HOST/api/v1/ready" | jq -e '.status == "ok"'

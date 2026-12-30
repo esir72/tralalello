@@ -37,7 +37,31 @@ services:
       - credentials:/credentials:ro
       - app-secret:/app-secret
       - migration-secret:/migration-secret
+      - storage-secret:/storage-secret
     entrypoint: ["bash", "/provision.sh"]
+
+  storage:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        export RUSTFS_ACCESS_KEY="$$(cat /keys/S3_ACCESS)"
+        export RUSTFS_SECRET_KEY="$$(cat /keys/S3_SECRET)"
+        exec rustfs /data
+    environment:
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - storage-secret:/keys:ro
+      - objects:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
 
   migrations:
     build: ./backend
@@ -52,13 +76,18 @@ services:
 
   backend:
     environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      APP_PORT: ${APP_PORT:-8080}
       SECURE_COOKIE: "${SECURE_COOKIE:-false}"
     build: ./backend
     depends_on:
+      storage:
+        condition: service_healthy
       migrations:
         condition: service_completed_successfully
     volumes:
       - app-secret:/run/secrets:ro
+      - storage-secret:/keys:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"]
       interval: 3s
@@ -69,6 +98,7 @@ services:
     build: ./mcp-server
     environment:
       KANBAN_API: http://backend:8000/api/v1
+      APP_PORT: ${APP_PORT:-8080}
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     depends_on:
       backend:
@@ -89,3 +119,5 @@ volumes:
   credentials:
   app-secret:
   migration-secret:
+  storage-secret:
+  objects:

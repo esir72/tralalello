@@ -1,15 +1,33 @@
 """Exercise a seeded local stack in two independent Chromium sessions."""
 
 import json
+import os
 from pathlib import Path
 from secrets import token_hex
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 local = Path(__file__).resolve().parents[1] / ".local"
-demo = json.loads((local / "demo.json").read_text(encoding="utf-8"))
+filename = "demo-production.json" if os.getenv("CHECK_PRODUCTION") == "1" else "demo.json"
+demo = json.loads((local / filename).read_text(encoding="utf-8"))
 base = demo["api"].removesuffix("/api/v1")
 expect.set_options(timeout=15000)
+
+dist = local.parent / "frontend" / "dist-vercel"
+
+
+def static(route):
+    path = urlsplit(route.request.url).path
+    if path.startswith("/api/"):
+        route.continue_()
+        return
+    asset = (dist / path.lstrip("/")).resolve()
+    if asset.is_relative_to(dist) and asset.is_file():
+        route.fulfill(path=asset)
+    else:
+        route.fulfill(path=dist / "index.html")
+
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
@@ -23,6 +41,8 @@ with sync_playwright() as pw:
             reduced_motion="reduce",
         )
         page.set_default_timeout(20000)
+        if os.getenv("CHECK_VERCEL") == "1":
+            page.route(base + "/**", static)
         page.goto(base + "/boards")
         page.locator("input[type=email]").fill(user["email"])
         page.locator("input[type=password]").fill(user["password"])
@@ -42,10 +62,10 @@ with sync_playwright() as pw:
     for page in [a, b]:
         page.locator(".card").filter(has_text=title).click()
         page.locator(".sheet").wait_for()
-        page.get_by_placeholder("Написать комментарий").wait_for()
+        page.get_by_label("Комментарий", exact=True).wait_for()
         assert page.locator(".sheet").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-    b.get_by_placeholder("Написать комментарий").fill(title + "!")
-    b.get_by_placeholder("Написать комментарий").press("Enter")
+    b.get_by_label("Комментарий", exact=True).fill(title + "!")
+    b.get_by_label("Комментарий", exact=True).press("Enter")
     expect(a.get_by_role("log").get_by_text(title + "!", exact=True)).to_have_count(1)
     b.locator(".sheet select").filter(
         has=page.locator("option", has_text="В работе")
@@ -61,7 +81,7 @@ with sync_playwright() as pw:
     expect(a.locator(".listrow")).to_have_count(1)
     a.keyboard.press("Control+k")
     expect(a.get_by_role("dialog")).to_have_count(1)
-    a.get_by_placeholder("Название или описание").fill(title)
+    a.get_by_role("dialog").get_by_label("Поиск", exact=True).fill(title)
     expect(a.get_by_role("dialog")).to_contain_text(title)
     a.keyboard.press("Escape")
     b.locator(".card").filter(has_text=title).click()

@@ -1,29 +1,35 @@
-import { useQuery } from "@tanstack/react-query";
+import { byPriority, priorityProps } from "../features/priority";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Model } from "../shared/api";
-import { Labels, Meta } from "../features/properties";
-import { Problem } from "../shared/ui";
+import { Labels } from "../features/labels";
+import { Meta } from "../features/properties";
+import { Loading, Problem } from "../shared/ui";
+export const mineQuery = queryOptions({
+  queryKey: ["mine"],
+  queryFn: async () => (await api.GET("/api/v1/my-tasks")).data ?? [],
+  staleTime: 15000,
+  select: byPriority,
+});
+
 export function Mine({ boards }: { boards: Model["Board"][] }) {
-  const {
-    data: items = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["mine"],
-    queryFn: async () => (await api.GET("/api/v1/my-tasks")).data ?? [],
-  });
+  const { data: items = [], isPending, error } = useQuery(mineQuery);
   const names = new Map(boards.map((b) => [b.id, b.title]));
   return (
     <section className="inbox">
       <h1 className="mb-6">Мои задачи</h1>
       <Problem error={error} />
-      {isLoading ? (
-        "Загрузка…"
+      {isPending ? (
+        <Loading kind="list" label="Загружаем ваши задачи" />
       ) : !items.length && !error ? (
         <div className="empty">Вам пока не назначили задач.</div>
       ) : (
         items.map((t) => (
-          <article key={t.id} className="grid gap-3 py-4 border-b border-line">
+          <article
+            key={t.id}
+            className="grid gap-3 py-4 border-b border-line"
+            {...priorityProps(t.priority)}
+          >
             <div className="row flex-wrap">
               <small>#{t.number}</small>
               <Labels task={t} />
@@ -44,7 +50,7 @@ export function Mine({ boards }: { boards: Model["Board"][] }) {
             <div className="row flex-wrap">
               {t.placements.map((p) => (
                 <Link
-                  className="text-pine underline"
+                  className="text-ocean underline"
                   key={p.id}
                   to={"/boards/" + p.board_id + "?task=" + t.id}
                 >

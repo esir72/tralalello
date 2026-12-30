@@ -1,6 +1,6 @@
 # Архитектура и данные
 
-Слой — модульный монолит. Путь команды проходит через FastAPI, сценарий execute(), порт хранилища и SQLAlchemy AsyncSession. Dishka создаёт одну сессию на запрос. Изменяющий сценарий использует async with uow.transaction(), который фиксирует изменения либо делает rollback. Composition root расположен в backend/src/kanban/bootstrap.
+Тралалелло — модульный монолит. Путь команды проходит через FastAPI, сценарий execute(), порт хранилища и SQLAlchemy AsyncSession. Dishka создаёт одну сессию на запрос. Изменяющий сценарий использует async with uow.transaction(), который фиксирует изменения либо делает rollback. Composition root расположен в backend/src/kanban/bootstrap.
 
 В modules находятся identity, boards, tasks, inbox, comments и integrations. Сценарии чтения и записи разделены. SQL-реализации используют параметризованные выражения SQLAlchemy Core, таблицы описаны в миграциях. Для MVP часть запросов и команд объединена одним портом хранилища модуля. Проверка Bearer реализована в провайдере пользователя.
 

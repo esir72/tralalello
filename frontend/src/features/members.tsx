@@ -1,3 +1,4 @@
+import { InviteLinks } from "./invite-links";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { UserPlus, Users } from "lucide-react";
@@ -52,23 +53,27 @@ export function Members({
   });
   return (
     <>
-      <div className="flex -space-x-1">
+      <div className="board-avatars flex -space-x-1">
         {people.slice(0, 3).map((p) => (
           <span className="avatar ring-2 ring-white" key={p.id} title={p.name}>
             {p.name[0]}
           </span>
         ))}
       </div>
-      <Button className="outlineBtn" onClick={() => show(true)}>
+      <Button
+        className="outlineBtn board-people"
+        aria-label={board.owner ? "Пригласить" : "Участники"}
+        onClick={() => show(true)}
+      >
         {board.owner ? (
           <>
             <UserPlus />
-            Пригласить
+            <span>Пригласить</span>
           </>
         ) : (
           <>
             <Users />
-            Участники
+            <span>Участники</span>
           </>
         )}
       </Button>
@@ -101,6 +106,7 @@ export function Members({
             </form>
           )}
           <Problem error={error ?? action.error} />
+          {board.owner && <InviteLinks key={bid} bid={bid} />}
           {people.map((p) => (
             <div key={p.id} className="row">
               <span className="avatar">{p.name[0]}</span>

@@ -3,13 +3,16 @@ from dishka import Provider, Scope
 from kanban.modules.tasks.application import (
     AttachTask,
     BoardTasks,
+    CreateLabel,
     CreateTask,
     DeleteTask,
     DetachTask,
     EditTask,
     GetTask,
+    ListLabels,
     MoveTask,
     MyTasks,
+    PlanTask,
     SearchTasks,
     TasksStore,
 )
@@ -22,6 +25,8 @@ def provider() -> Provider:
     for cls in (
         BoardTasks,
         GetTask,
+        ListLabels,
+        CreateLabel,
         CreateTask,
         EditTask,
         DeleteTask,
@@ -30,6 +35,7 @@ def provider() -> Provider:
         MoveTask,
         SearchTasks,
         MyTasks,
+        PlanTask,
     ):
         p.provide(cls)
     return p

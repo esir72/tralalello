@@ -1,7 +1,8 @@
-"""Слой MCP. The caller supplies credentials, tools never take a token argument."""
+"""Тралалелло MCP. The caller supplies credentials, tools never take a token argument."""
 
 import logging
 import os
+import re
 import sys
 from typing import Any
 from uuid import UUID
@@ -13,10 +14,11 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
+transport: httpx.AsyncBaseTransport | None = None
 remote = "--http" in sys.argv
 base = os.environ.get("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 server = FastMCP(
-    "Слой",
+    "Тралалелло",
     instructions=(
         "Find board and column IDs first. Titles may repeat. "
         "Tasks share content across boards. A placement has its own version and column. "
@@ -44,7 +46,10 @@ async def call(ctx: Context, method: str, path: str, **kwargs: Any) -> Any:
     else:
         auth = "Bearer " + os.environ["KANBAN_TOKEN"]
     async with httpx.AsyncClient(
-        base_url=base + "/", headers={"Authorization": auth}, timeout=20
+        transport=transport,
+        base_url=base + "/",
+        headers={"Authorization": auth},
+        timeout=20,
     ) as client:
         response = await client.request(method, path, **kwargs)
     if response.is_error:
@@ -80,15 +85,25 @@ async def search_tasks(
     offset: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
-    """Find visible tasks by title or description. Page with offset and limit (1–100)."""
+    """Find visible tasks by exact number (123, #123, №123), title or description. Limit 1–100."""
     if not 1 <= limit <= 100 or offset < 0:
         raise ValueError("Invalid page")
+    query = query.strip()
     if board_id:
         data = await call(ctx, "GET", f"boards/{board_id}/tasks")
+        if match := re.fullmatch(r"[#№]?\s*([0-9]+)", query):
+            number = match[1].lstrip("0")
+            return [t for t in data if str(t["number"]) == number][
+                offset : offset + limit
+            ]
         return [
-            t for t in data if query.casefold() in (t["title"] + " " + t["description"]).casefold()
+            t
+            for t in data
+            if query.casefold() in (t["title"] + " " + t["description"]).casefold()
         ][offset : offset + limit]
-    return await call(ctx, "GET", "tasks", params={"q": query, "offset": offset, "limit": limit})
+    return await call(
+        ctx, "GET", "tasks", params={"q": query, "offset": offset, "limit": limit}
+    )
 
 
 @server.tool()
@@ -116,7 +131,9 @@ async def create_task(
     body = {"title": title}
     if column_id:
         body["cid"] = str(column_id)
-    tid = await call(ctx, "POST", f"boards/{board_id}/tasks" if board_id else "inbox", json=body)
+    tid = await call(
+        ctx, "POST", f"boards/{board_id}/tasks" if board_id else "inbox", json=body
+    )
     return await get_task(ctx, UUID(tid))
 
 
@@ -137,7 +154,9 @@ async def update_task(
         json={
             "version": version,
             "title": title if title is not None else task["title"],
-            "description": description if description is not None else task["description"],
+            "description": description
+            if description is not None
+            else task["description"],
         },
     )
     return await get_task(ctx, task_id)
@@ -180,6 +199,18 @@ async def move_task(
     return await get_task(ctx, task_id)
 
 
+def unauthorized(message: str) -> JSONResponse:
+    host = os.getenv("PUBLIC_HOST", "localhost")
+    origin = "https://" + host if host != "localhost" else (
+        "http://localhost:" + os.getenv("APP_PORT", "8080")
+    )
+    metadata = origin + "/.well-known/oauth-protected-resource/mcp"
+    return JSONResponse(
+        {"error": message}, 401,
+        headers={"WWW-Authenticate": f'Bearer resource_metadata="{metadata}", scope="mcp"'},
+    )
+
+
 class RequireToken:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -188,12 +219,16 @@ class RequireToken:
         if scope["type"] == "http":
             auth = dict(scope["headers"]).get(b"authorization", b"").decode("latin1")
             if not auth.startswith("Bearer sl_"):
-                await JSONResponse({"error": "Bearer token required"}, 401)(scope, receive, send)
+                await unauthorized("Bearer token required")(
+                    scope, receive, send
+                )
                 return
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(transport=transport) as client:
                 r = await client.get(base + "/auth/me", headers={"Authorization": auth})
             if not r.is_success:
-                await JSONResponse({"error": "Invalid token"}, 401)(scope, receive, send)
+                await unauthorized("Invalid token")(
+                    scope, receive, send
+                )
                 return
         await self.app(scope, receive, send)
 

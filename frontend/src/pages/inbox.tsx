@@ -1,13 +1,15 @@
-import { useState, useRef } from "react";
+import { byPriority, priorityProps } from "../features/priority";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 import { Inbox as Tray, ArrowUpRight, Plus } from "lucide-react";
 import { api, cache } from "../shared/api";
-import { Problem, Button } from "../shared/ui";
+import { Loading, Problem, Button } from "../shared/ui";
 import { TaskPanel } from "../widgets/task-panel";
 function useInbox() {
   return useQuery({
     queryKey: ["inbox"],
+    select: byPriority,
     queryFn: async () => (await api.GET("/api/v1/inbox")).data ?? [],
   });
 }
@@ -25,16 +27,15 @@ export function InboxLink() {
   );
 }
 export function Inbox() {
-  const { data: items = [], isLoading, error } = useInbox();
+  const { data: items = [], isPending, error } = useInbox();
   const [title, set] = useState("");
-  const field = useRef<HTMLInputElement>(null);
   const [search, params] = useSearchParams();
   const tid = search.get("task");
   const add = useMutation({
     mutationFn: async (title: string) => {
-      await api.POST("/api/v1/inbox", { body: { title } });
+      const { data } = await api.POST("/api/v1/inbox", { body: { title } });
       set((current) => (current === title ? "" : current));
-      field.current?.focus();
+      if (data) params({ task: data });
       await cache.invalidateQueries({ queryKey: ["inbox"] });
     },
   });
@@ -53,8 +54,9 @@ export function Inbox() {
       >
         <input
           aria-label="Новая задача"
-          ref={field}
-          autoFocus
+          autoFocus={
+            !tid && matchMedia("(min-width: 761px) and (pointer: fine)").matches
+          }
           placeholder="Записать задачу…"
           required
           maxLength={250}
@@ -71,8 +73,8 @@ export function Inbox() {
         </Button>
       </form>
       <Problem error={error ?? add.error} />
-      {isLoading ? (
-        "Загрузка…"
+      {isPending ? (
+        <Loading kind="list" label="Загружаем входящие" />
       ) : !items.length && !error ? (
         <div className="empty">
           <Tray />
@@ -80,7 +82,12 @@ export function Inbox() {
         </div>
       ) : (
         items.map((t) => (
-          <Link className="row inboxitem" key={t.id} to={"?task=" + t.id}>
+          <Link
+            className="row inboxitem"
+            {...priorityProps(t.priority)}
+            key={t.id}
+            to={"?task=" + t.id}
+          >
             <small>#{t.number}</small>
             <div className="grow">
               <strong>{t.title}</strong>

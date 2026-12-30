@@ -22,6 +22,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notifications */
+    get: operations["notifications_api_v1_notifications_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read All */
+    post: operations["read_all_api_v1_notifications_read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notifications/{nid}/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read One */
+    post: operations["read_one_api_v1_notifications__nid__read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/register": {
     parameters: {
       query?: never;
@@ -144,6 +195,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/tasks/{tid}/attachments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Attachments */
+    get: operations["attachments_api_v1_tasks__tid__attachments_get"];
+    put?: never;
+    /**
+     * Upload
+     * @description Upload one nonempty file (up to 25 MiB).
+     */
+    post: operations["upload_api_v1_tasks__tid__attachments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tasks/{tid}/attachments/{fid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download */
+    get: operations["download_api_v1_tasks__tid__attachments__fid__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Attachment
+     * @description Only the uploader or task creator can delete an attachment.
+     */
+    delete: operations["delete_attachment_api_v1_tasks__tid__attachments__fid__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/tasks/{tid}/attachments/{fid}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview
+     * @description Return a static WebP preview at up to 2560 px or a 160 px thumbnail.
+     */
+    get: operations["preview_api_v1_tasks__tid__attachments__fid__preview_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/tasks": {
     parameters: {
       query?: never;
@@ -200,6 +313,26 @@ export interface paths {
     patch: operations["move_task_api_v1_tasks__tid__placements__bid__patch"];
     trace?: never;
   };
+  "/api/v1/tasks/{tid}/placements/{bid}/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Plan Task
+     * @description Move from backlog and save shared task fields atomically.
+     */
+    post: operations["plan_task_api_v1_tasks__tid__placements__bid__plan_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/tasks": {
     parameters: {
       query?: never;
@@ -207,7 +340,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Search Tasks */
+    /**
+     * Search Tasks
+     * @description Search visible tasks by text or exact task number (123, #123 or №123).
+     */
     get: operations["search_tasks_api_v1_tasks_get"];
     put?: never;
     post?: never;
@@ -234,6 +370,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/labels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Labels
+     * @description Labels for a shared board, or the user's personal labels when bid is omitted.
+     */
+    get: operations["labels_api_v1_labels_get"];
+    put?: never;
+    /**
+     * Create Label
+     * @description Add a board or personal label. Existing names retain their original color.
+     */
+    post: operations["create_label_api_v1_labels_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards": {
     parameters: {
       query?: never;
@@ -246,6 +406,46 @@ export interface paths {
     put?: never;
     /** Create Board */
     post: operations["create_board_api_v1_boards_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/boards/{bid}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Activity
+     * @description Unread changes on this board, grouped by task, newest first.
+     */
+    get: operations["list_activity_api_v1_boards__bid__activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/boards/{bid}/seen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Seen
+     * @description Acknowledge one task (task_id) or the board up to latest_activity.
+     */
+    post: operations["mark_seen_api_v1_boards__bid__seen_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -305,6 +505,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/backlog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Ensure Backlog
+     * @description Enable the board backlog or return its existing column ID.
+     */
+    put: operations["ensure_backlog_api_v1_boards__bid__backlog_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/boards/{bid}/columns": {
     parameters: {
       query?: never;
@@ -357,6 +577,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/boards/{bid}/invite-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Links */
+    get: operations["list_links_api_v1_boards__bid__invite_links_get"];
+    put?: never;
+    /**
+     * Create Link
+     * @description Issue a one-use invitation valid for seven days. The code is shown only once.
+     */
+    post: operations["create_link_api_v1_boards__bid__invite_links_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/boards/{bid}/invite-links/{lid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke Link */
+    delete: operations["revoke_link_api_v1_boards__bid__invite_links__lid__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preview Link */
+    post: operations["preview_link_api_v1_invites_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept Link
+     * @description Join as a member. Opening as an existing member preserves the invitation.
+     */
+    post: operations["accept_link_api_v1_invites_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -401,6 +696,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Attachment */
+    Attachment: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Size */
+      size: number;
+      /**
+       * Uploader
+       * Format: uuid
+       */
+      uploader: string;
+    };
     /** Board */
     Board: {
       /**
@@ -416,6 +728,14 @@ export interface components {
       icon: string;
       /** Owner */
       owner: boolean;
+      /** New Tasks */
+      new_tasks: number;
+      /** New Comments */
+      new_comments: number;
+      /** New Files */
+      new_files: number;
+      /** Latest Activity */
+      latest_activity: string | null;
     };
     /** BoardData */
     BoardData: {
@@ -423,13 +743,91 @@ export interface components {
       title: string;
       /** Color */
       color: string;
-      /** Icon */
-      icon: string;
+      /**
+       * Icon
+       * @enum {string}
+       */
+      icon:
+        | "layers"
+        | "rocket"
+        | "box"
+        | "briefcase"
+        | "clipboardlist"
+        | "users"
+        | "target"
+        | "calendar"
+        | "chartpie"
+        | "folderkanban"
+        | "presentation"
+        | "handshake"
+        | "codexml"
+        | "laptop"
+        | "smartphone"
+        | "database"
+        | "server"
+        | "cloud"
+        | "bot"
+        | "bug"
+        | "terminal"
+        | "cpu"
+        | "globe"
+        | "wrench"
+        | "leaf"
+        | "house"
+        | "plane"
+        | "bike"
+        | "music"
+        | "bookopen"
+        | "camera"
+        | "palette"
+        | "coffee"
+        | "graduationcap"
+        | "gamepad2"
+        | "shoppingbag"
+        | "star"
+        | "heart"
+        | "flame"
+        | "zap"
+        | "lightbulb"
+        | "flag"
+        | "trophy"
+        | "gem"
+        | "sparkles"
+        | "compass"
+        | "sun"
+        | "moon";
+    };
+    /** Body_upload_api_v1_tasks__tid__attachments_post */
+    Body_upload_api_v1_tasks__tid__attachments_post: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
     };
     /** Capture */
     Capture: {
       /** Title */
       title: string;
+    };
+    /** CardActivity */
+    CardActivity: {
+      /**
+       * Task Id
+       * Format: uuid
+       */
+      task_id: string;
+      /** New Tasks */
+      new_tasks: number;
+      /** New Comments */
+      new_comments: number;
+      /** New Files */
+      new_files: number;
+      /**
+       * Latest Activity
+       * Format: date-time
+       */
+      latest_activity: string;
     };
     /** CheckItem */
     CheckItem: {
@@ -453,6 +851,8 @@ export interface components {
       completed: boolean;
       /** Position */
       position: number;
+      /** Backlog */
+      backlog: boolean;
     };
     /** ColumnData */
     ColumnData: {
@@ -485,6 +885,12 @@ export interface components {
        */
       created: string;
     };
+    /** CreatedLink */
+    CreatedLink: {
+      link: components["schemas"]["InviteLink"];
+      /** Code */
+      code: string;
+    };
     /** Credentials */
     Credentials: {
       /**
@@ -512,10 +918,31 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** Feed */
+    Feed: {
+      /** Items */
+      items: components["schemas"]["Notice"][];
+      /** Unread */
+      unread: number;
+      /** More */
+      more: boolean;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** Invitation */
+    Invitation: {
+      /** Title */
+      title: string;
+      /** Member */
+      member: boolean;
+    };
+    /** InviteCode */
+    InviteCode: {
+      /** Code */
+      code: string;
     };
     /** InviteData */
     InviteData: {
@@ -525,6 +952,31 @@ export interface components {
        */
       email: string;
     };
+    /** InviteLink */
+    InviteLink: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Expires
+       * Format: date-time
+       */
+      expires: string;
+    };
+    /**
+     * Kind
+     * @enum {string}
+     */
+    Kind:
+      | "invite"
+      | "assigned"
+      | "due"
+      | "review"
+      | "comment"
+      | "reply"
+      | "mention";
     /** Member */
     Member: {
       /**
@@ -554,6 +1006,13 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** NewLabel */
+    NewLabel: {
+      /** Name */
+      name: string;
+      /** Color */
+      color: string;
+    };
     /** NewTask */
     NewTask: {
       /** Title */
@@ -563,6 +1022,42 @@ export interface components {
        * Format: uuid
        */
       cid: string;
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      fields?: components["schemas"]["Properties"] | null;
+    };
+    /** Notice */
+    Notice: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["Kind"];
+      /** Actor */
+      actor: string;
+      /**
+       * Created
+       * Format: date-time
+       */
+      created: string;
+      /** Seen */
+      seen: boolean;
+      /** Board Id */
+      board_id: string | null;
+      /** Task Id */
+      task_id: string | null;
+      /** Comment Id */
+      comment_id: string | null;
+      /** Title */
+      title: string;
+      /** Number */
+      number: number | null;
+      /** Preview */
+      preview: string | null;
     };
     /** Placement */
     Placement: {
@@ -583,6 +1078,27 @@ export interface components {
       column_id: string;
       /** Version */
       version: number;
+      /** Started At */
+      started_at: string | null;
+      /** Finished At */
+      finished_at: string | null;
+    };
+    /** PlanData */
+    PlanData: {
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      fields: components["schemas"]["Properties"];
+      /** Version */
+      version: number;
+      /** Placement Version */
+      placement_version: number;
+      /**
+       * Cid
+       * Format: uuid
+       */
+      cid: string;
     };
     /** Profile */
     Profile: {
@@ -598,8 +1114,14 @@ export interface components {
       priority: "normal" | "high" | "low";
       /** Due */
       due: string | null;
+      /** Start Date */
+      start_date?: string | null;
       /** Labels */
       labels: string[];
+      /** Label Colors */
+      label_colors?: {
+        [key: string]: string;
+      };
       /** Checklist */
       checklist: components["schemas"]["CheckItem"][];
       /** Assignee */
@@ -616,6 +1138,16 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** SeenData */
+    SeenData: {
+      /** Task Id */
+      task_id?: string | null;
+      /**
+       * Through
+       * Format: date-time
+       */
+      through: string;
     };
     /** Target */
     Target: {
@@ -661,6 +1193,14 @@ export interface components {
       assignee: string | null;
       /** Assigned Name */
       assigned_name: string | null;
+      /** Attachment Count */
+      attachment_count: number;
+      /** Label Colors */
+      label_colors: {
+        [key: string]: string;
+      };
+      /** Start Date */
+      start_date: string | null;
     };
     /** TokenInfo */
     TokenInfo: {
@@ -761,6 +1301,88 @@ export interface operations {
         "application/json": components["schemas"]["NewComment"];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Feed"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_all_api_v1_notifications_read_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  read_one_api_v1_notifications__nid__read_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        nid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {
@@ -1058,6 +1680,168 @@ export interface operations {
       };
     };
   };
+  attachments_api_v1_tasks__tid__attachments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Attachment"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_api_v1_tasks__tid__attachments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_api_v1_tasks__tid__attachments_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Attachment"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  download_api_v1_tasks__tid__attachments__fid__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_attachment_api_v1_tasks__tid__attachments__fid__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_api_v1_tasks__tid__attachments__fid__preview_get: {
+    parameters: {
+      query?: {
+        thumbnail?: boolean;
+      };
+      header?: never;
+      path: {
+        tid: string;
+        fid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/webp": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   board_tasks_api_v1_boards__bid__tasks_get: {
     parameters: {
       query?: never;
@@ -1325,6 +2109,42 @@ export interface operations {
       };
     };
   };
+  plan_task_api_v1_tasks__tid__placements__bid__plan_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tid: string;
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanData"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   search_tasks_api_v1_tasks_get: {
     parameters: {
       query?: {
@@ -1378,6 +2198,76 @@ export interface operations {
       };
     };
   };
+  labels_api_v1_labels_get: {
+    parameters: {
+      query?: {
+        bid?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string | null;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_label_api_v1_labels_post: {
+    parameters: {
+      query?: {
+        bid?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewLabel"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: string | null;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_boards_api_v1_boards_get: {
     parameters: {
       query?: never;
@@ -1418,6 +2308,72 @@ export interface operations {
         };
         content: {
           "application/json": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_activity_api_v1_boards__bid__activity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardActivity"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_seen_api_v1_boards__bid__seen_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SeenData"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -1595,6 +2551,37 @@ export interface operations {
       };
     };
   };
+  ensure_backlog_api_v1_boards__bid__backlog_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_columns_api_v1_boards__bid__columns_get: {
     parameters: {
       query?: never;
@@ -1715,6 +2702,164 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_links_api_v1_boards__bid__invite_links_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteLink"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_link_api_v1_boards__bid__invite_links_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CreatedLink"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_link_api_v1_boards__bid__invite_links__lid__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        bid: string;
+        lid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_link_api_v1_invites_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Invitation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  accept_link_api_v1_invites_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string;
         };
       };
       /** @description Validation Error */

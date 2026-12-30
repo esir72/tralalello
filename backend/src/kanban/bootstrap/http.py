@@ -64,6 +64,7 @@ def configure_http(app: FastAPI) -> None:
     async def access_log(request: Request, call_next: RequestResponseEndpoint) -> Response:
         if (
             request.method not in {"GET", "HEAD", "OPTIONS"}
+            and request.url.path != "/api/v1/oauth/token"
             and request.headers.get("X-Kanban") != "web"
             and (not request.headers.get("authorization") or "/auth/" in request.url.path)
         ):

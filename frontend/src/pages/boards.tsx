@@ -1,5 +1,10 @@
-import { Mine } from "./mine";
-import { SquareCheck } from "lucide-react";
+import {
+  Activity,
+  UpdatesButton,
+  useUpdates,
+} from "../features/board-activity";
+import { Mine, mineQuery } from "./mine";
+import { SquareCheck, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -11,22 +16,25 @@ import {
   Routes,
   Route,
 } from "react-router-dom";
-import { Layers, Leaf, Rocket, Box, Star, Plus } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
+import { boardIcon, BoardIconPicker, Mark } from "./board-icons";
 import { Layout } from "../app/layout";
-import { Button, Dialog, Field, Menu, Problem } from "../shared/ui";
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogCancel,
+  Field,
+  Menu,
+  Problem,
+} from "../shared/ui";
 import { api, cache, type Model } from "../shared/api";
 import { Members } from "../features/members";
+import { boardPan } from "../features/board-pan";
 import { Kanban } from "../widgets/kanban";
 import { Inbox, InboxLink } from "./inbox";
-const icons = {
-  layers: Layers,
-  leaf: Leaf,
-  rocket: Rocket,
-  box: Box,
-  star: Star,
-};
 const colors = [
-  "#247558",
+  "#0685de",
   "#456eb4",
   "#9065ac",
   "#c76843",
@@ -34,23 +42,26 @@ const colors = [
   "#346e78",
 ];
 type Board = Model["Board"];
-function Mark({ board }: { board: Board }) {
-  const Icon = icons[board.icon as keyof typeof icons] ?? Layers;
-  return <Icon color={board.color} />;
-}
 export function Boards({ user }: { user: Model["User"] }) {
   const {
     data: boards = [],
-    isLoading,
-    error,
+    isPending,
+    isLoadingError,
+    refetch,
   } = useQuery({
     queryKey: ["boards"],
     queryFn: async () => (await api.GET("/api/v1/boards")).data ?? [],
   });
+  useEffect(() => {
+    if (matchMedia("(max-width: 760px)").matches)
+      void cache.prefetchQuery(mineQuery);
+  }, []);
   const [dialog, set] = useState<"new" | Board | null>(null);
   const navigate = useNavigate();
   const create = () => set("new");
-  const nav = (
+  const [deleting, confirmDelete] = useState<Board | null>(null);
+
+  const shortcuts = (
     <>
       <InboxLink />
       <NavLink
@@ -62,6 +73,10 @@ export function Boards({ user }: { user: Model["User"] }) {
         <SquareCheck />
         Мои задачи
       </NavLink>
+    </>
+  );
+  const nav = (
+    <>
       <div className="row mt-4 pl-2">
         <small className="grow">Мои доски</small>
         <Button aria-label="Новая доска" onClick={create}>
@@ -77,7 +92,10 @@ export function Boards({ user }: { user: Model["User"] }) {
           to={"/boards/" + b.id}
         >
           <Mark board={b} />
-          <span className="truncate">{b.title}</span>
+          <span className="min-w-0">
+            <span className="block truncate">{b.title}</span>
+            <Activity board={b} compact />
+          </span>
         </NavLink>
       ))}
     </>
@@ -89,7 +107,7 @@ export function Boards({ user }: { user: Model["User"] }) {
     <>
       <div className="row justify-between mb-8">
         <h1>Мои доски</h1>
-        <Button className="primary" onClick={create}>
+        <Button data-tour="create-board" className="primary" onClick={create}>
           <Plus />
           Создать доску
         </Button>
@@ -99,29 +117,55 @@ export function Boards({ user }: { user: Model["User"] }) {
           <Layers />
           <h2>Пока нет досок</h2>
           <p>Создайте доску для первого проекта.</p>
-          <Button className="outlineBtn" onClick={create}>
+          <Button
+            data-tour="create-board"
+            className="outlineBtn"
+            onClick={create}
+          >
             Создать первую доску
           </Button>
         </section>
       ) : (
         <div className="gallery">
           {boards.map((b) => (
-            <Link className="tile" key={b.id} to={"/boards/" + b.id}>
-              <Mark board={b} />
-              <h2>{b.title}</h2>
-              <small>{b.owner ? "Владелец" : "Участник"}</small>
-            </Link>
+            <div key={b.id} className="relative">
+              <Link
+                data-tour="board"
+                className="tile h-full"
+                to={"/boards/" + b.id}
+              >
+                <Mark board={b} />
+                <h2>{b.title}</h2>
+                <small>{b.owner ? "Владелец" : "Участник"}</small>
+                <Activity board={b} />
+              </Link>
+              {b.owner && (
+                <Button
+                  className="delete-board"
+                  aria-label={"Удалить доску " + b.title}
+                  title="Удалить доску"
+                  onClick={() => confirmDelete(b)}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+            </div>
           ))}
         </div>
       )}
     </>
   );
   return (
-    <Layout user={user} nav={nav}>
-      {error ? (
-        <Problem error={error} />
-      ) : isLoading ? (
-        <p>Загрузка…</p>
+    <Layout user={user} nav={nav} shortcuts={shortcuts}>
+      {isLoadingError ? (
+        <section className="empty">
+          <h2>Не удалось загрузить доски</h2>
+          <Button className="primary" onClick={() => void refetch()}>
+            Попробовать снова
+          </Button>
+        </section>
+      ) : isPending ? (
+        <Loading kind="board" label="Загружаем доски" />
       ) : (
         <Routes>
           <Route
@@ -132,12 +176,26 @@ export function Boards({ user }: { user: Model["User"] }) {
           />
           <Route
             path="/boards/:id"
-            element={<Workspace boards={boards} edit={set} user={user} />}
+            element={
+              <Workspace
+                boards={boards}
+                edit={set}
+                user={user}
+                remove={confirmDelete}
+              />
+            }
           />
           <Route path="/mine" element={<Mine boards={boards} />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="*" element={home} />
         </Routes>
+      )}
+      {deleting && (
+        <DeleteBoardDialog
+          board={deleting}
+          user={user}
+          close={() => confirmDelete(null)}
+        />
       )}
       {dialog && (
         <BoardEditor
@@ -159,7 +217,7 @@ function BoardEditor({
   go: (id: string) => void;
 }) {
   const [color, pick] = useState(board?.color ?? colors[0]!);
-  const [icon, select] = useState(board?.icon ?? "layers");
+  const [icon, select] = useState(boardIcon(board?.icon));
   const save = useMutation({
     mutationFn: async (title: string) => {
       const body = { title, icon, color };
@@ -192,7 +250,11 @@ function BoardEditor({
           maxLength={100}
           defaultValue={board?.title}
         />
-        <div className="row flex-wrap">
+        <div
+          className="grid grid-cols-6 gap-1"
+          role="group"
+          aria-label="Цвет доски"
+        >
           {colors.map((c) => (
             <Button
               key={c}
@@ -204,18 +266,7 @@ function BoardEditor({
             </Button>
           ))}
         </div>
-        <div className="row">
-          {Object.entries(icons).map(([v, I]) => (
-            <Button
-              key={v}
-              aria-pressed={v === icon}
-              aria-label={v}
-              onClick={() => select(v)}
-            >
-              <I color={color} />
-            </Button>
-          ))}
-        </div>
+        <BoardIconPicker value={icon} color={color} select={select} />
         <Problem error={save.error} />
         <Button type="submit" className="primary" disabled={save.isPending}>
           {board ? "Сохранить" : "Создать"}
@@ -224,29 +275,78 @@ function BoardEditor({
     </Dialog>
   );
 }
+function DeleteBoardDialog({
+  board,
+  user,
+  close,
+}: {
+  board: Board;
+  user: Model["User"];
+  close: () => void;
+}) {
+  const navigate = useNavigate();
+  const bid = board.id;
+  const remove = useMutation({
+    mutationFn: async () => {
+      await api.DELETE("/api/v1/boards/{bid}", { params: { path: { bid } } });
+    },
+    onSuccess: async () => {
+      const key = "board:" + user.id;
+      if (localStorage.getItem(key) === bid) localStorage.removeItem(key);
+      close();
+      navigate("/boards", { replace: true });
+      cache.removeQueries({ queryKey: ["board", bid] });
+      await cache.invalidateQueries();
+    },
+  });
+  return (
+    <Dialog
+      title="Удалить доску?"
+      close={close}
+      dismissDisabled={remove.isPending}
+    >
+      <p>
+        Доска <strong>«{board.title}»</strong>, её колонки и бэклог исчезнут у
+        всех участников. Восстановить доску будет нельзя.
+      </p>
+      <p>
+        Задачи останутся на других досках. Если задача была только здесь, она
+        вернётся во входящие своего создателя.
+      </p>
+      <Problem error={remove.error} />
+      <div className="row justify-end flex-wrap">
+        <DialogCancel disabled={remove.isPending}>Отмена</DialogCancel>
+        <Button
+          className="confirm-delete"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+        >
+          <Trash2 />
+          {remove.isPending ? "Удаление…" : "Удалить доску"}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 function Workspace({
   boards,
+  remove,
   edit,
   user,
 }: {
   boards: Board[];
+  remove: (board: Board) => void;
   edit: (b: Board) => void;
   user: Model["User"];
 }) {
   const { id } = useParams();
   const board = boards.find((b) => b.id === id);
-  const navigate = useNavigate();
+  const updates = useUpdates(board?.id);
+
   useEffect(() => {
     if (board) localStorage.setItem("board:" + user.id, board.id);
   }, [board, user.id]);
-  const remove = useMutation({
-    mutationFn: async (bid: string) => {
-      await api.DELETE("/api/v1/boards/{bid}", { params: { path: { bid } } });
-      cache.removeQueries({ queryKey: ["board", bid] });
-      await cache.invalidateQueries({ queryKey: ["boards"] });
-      navigate("/boards");
-    },
-  });
   if (!board)
     return (
       <p>
@@ -254,25 +354,29 @@ function Workspace({
       </p>
     );
   return (
-    <section className="boardspace" key={board.id}>
+    <section className="boardspace" key={board.id} ref={boardPan}>
       <header className="row flex-wrap">
+        <span className="mr-2 shrink-0">
+          <Mark board={board} />
+        </span>
         <h1 className="grow">{board.title}</h1>
+        {updates.data?.size ? (
+          <UpdatesButton bid={board.id} updates={updates.data} />
+        ) : null}
         <Members board={board} user={user} />
         {board.owner && (
           <Menu
             title="Настройки доски"
             items={{
               "Изменить доску": () => edit(board),
-              "Удалить доску": () => {
-                if (confirm("Удалить доску со всеми размещениями?"))
-                  remove.mutate(board.id);
-              },
+              "Удалить доску": () => remove(board),
             }}
           />
         )}
       </header>
-      <Problem error={remove.error} />
-      <Kanban bid={board.id} />
+
+      <Problem error={updates.error} />
+      <Kanban bid={board.id} updates={updates.data} />
     </section>
   );
 }

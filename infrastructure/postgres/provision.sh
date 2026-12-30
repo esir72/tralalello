@@ -11,6 +11,14 @@ for dir in /app-secret /migration-secret; do
   fi
 done
 
+for key in S3_ACCESS S3_SECRET; do
+  if [[ ! -s "/storage-secret/$key" ]]; then
+    head -c 36 /dev/urandom | base64 | tr '+/' 'ab' > /storage-secret/new
+    chown 10001:10001 /storage-secret/new
+    mv /storage-secret/new "/storage-secret/$key"
+  fi
+done
+
 export PGPASSWORD="$(cat /credentials/password)"
 export APP_SECRET="$(cat /app-secret/DB_PASSWORD)"
 export MIGRATION_SECRET="$(cat /migration-secret/DB_PASSWORD)"

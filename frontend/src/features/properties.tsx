@@ -1,25 +1,32 @@
+import { LabelPicker } from "./labels";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api, type Model } from "../shared/api";
 import { Button, Field } from "../shared/ui";
-import { CalendarDays, ListChecks, X, ArrowUp, ArrowDown } from "lucide-react";
-export function Properties({ task }: { task: Model["Task"] }) {
+import { CalendarDays, ListChecks, X, Paperclip } from "lucide-react";
+type Draft = { task?: Model["Task"]; bid?: string };
+export function usePeople({ task, bid }: Draft) {
   const boards = useQueries({
-    queries: task.placements.map(({ board_id: bid }) => ({
-      queryKey: ["board", bid, "members"],
-      queryFn: async () =>
-        (
-          await api.GET("/api/v1/boards/{bid}/members", {
-            params: { path: { bid } },
-          })
-        ).data ?? [],
-    })),
+    queries: (task?.placements ?? (bid ? [{ board_id: bid }] : [])).map(
+      ({ board_id: bid }) => ({
+        queryKey: ["board", bid, "members"],
+        queryFn: async () =>
+          (
+            await api.GET("/api/v1/boards/{bid}/members", {
+              params: { path: { bid } },
+            })
+          ).data ?? [],
+      }),
+    ),
   });
-  const people = new Map(
+  return new Map(
     boards.flatMap((b) => b.data ?? []).map((p) => [p.id, p.name]),
   );
+}
+export function Properties({ task, bid }: Draft) {
+  const people = usePeople({ task, bid });
   const [items, update] = useState(() =>
-    task.checklist.map((item) => ({
+    (task?.checklist ?? []).map((item) => ({
       text: String(item.text),
       done: !!item.done,
     })),
@@ -29,7 +36,7 @@ export function Properties({ task }: { task: Model["Task"] }) {
       <div className="fields">
         <label>
           Приоритет
-          <select name="priority" defaultValue={task.priority}>
+          <select name="priority" defaultValue={task?.priority ?? "normal"}>
             <option value="low">Низкий</option>
             <option value="normal">Обычный</option>
             <option value="high">Высокий</option>
@@ -38,17 +45,17 @@ export function Properties({ task }: { task: Model["Task"] }) {
         <Field
           type="date"
           name="due"
-          label="Срок"
-          defaultValue={task.due ?? ""}
+          label="Дедлайн"
+          defaultValue={task?.due ?? ""}
         />
       </div>
       <label>
         Исполнитель
         <select name="assignee" defaultValue="keep">
-          <option value="keep">{task.assigned_name ?? "Не назначен"}</option>
-          {task.assignee && <option value="">Снять назначение</option>}
+          <option value="keep">{task?.assigned_name ?? "Не назначен"}</option>
+          {task?.assignee && <option value="">Снять назначение</option>}
           {[...people]
-            .filter(([id]) => id !== task.assignee)
+            .filter(([id]) => id !== task?.assignee)
             .map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -56,12 +63,7 @@ export function Properties({ task }: { task: Model["Task"] }) {
             ))}
         </select>
       </label>
-      <Field
-        name="labels"
-        label="Метки через запятую"
-        defaultValue={task.labels.join(", ")}
-        placeholder="Дизайн, Интерфейс"
-      />
+      <LabelPicker task={task} bid={bid} />
       <div className="grid gap-2">
         {items.map((item, i) => (
           <div className="row" key={i}>
@@ -112,36 +114,23 @@ export function Properties({ task }: { task: Model["Task"] }) {
   );
 }
 export function fields(form: FormData): Model["Properties"] {
+  const selected: { name: string; color: string }[] = JSON.parse(
+    String(form.get("labels")),
+  );
   return {
     assignee: String(form.get("assignee")),
     priority: form.get("priority") as Model["Properties"]["priority"],
     due: String(form.get("due")) || null,
-    labels: String(form.get("labels"))
-      .split(",")
-      .map((x) => x.trim())
-      .filter(Boolean),
+    labels: selected.map((item) => item.name),
+    label_colors: Object.fromEntries(
+      selected.map((item) => [item.name, item.color]),
+    ),
     checklist: JSON.parse(String(form.get("items"))),
   };
-}
-export function Labels({ task }: { task: Model["Task"] }) {
-  return task.labels.length ? (
-    <div className="row flex-wrap">
-      {task.labels.map((label, i) => (
-        <span className={"label tone" + (label.charCodeAt(0) % 5)} key={i}>
-          {label}
-        </span>
-      ))}
-    </div>
-  ) : null;
 }
 export function Meta({ task: t }: { task: Model["Task"] }) {
   return (
     <>
-      {t.priority === "high" ? (
-        <ArrowUp color="#ba382a" aria-label="Высокий" />
-      ) : t.priority === "low" ? (
-        <ArrowDown aria-label="Низкий" />
-      ) : null}
       {t.due && (
         <small className="row">
           <CalendarDays />
@@ -157,9 +146,28 @@ export function Meta({ task: t }: { task: Model["Task"] }) {
           {t.checklist.filter((x) => x.done).length}/{t.checklist.length}
         </small>
       )}
+      {t.attachment_count > 0 && (
+        <small
+          className="row"
+          title={"Вложений: " + t.attachment_count}
+          aria-label={"Вложений: " + t.attachment_count}
+        >
+          <Paperclip aria-hidden="true" />
+          {t.attachment_count}
+        </small>
+      )}
       {t.assigned_name && (
-        <span className="avatar ml-auto" title={t.assigned_name}>
-          {t.assigned_name[0]}
+        <span
+          className="avatar ml-auto assignee"
+          title={t.assigned_name}
+          style={
+            {
+              "--hue": parseInt(t.assignee?.slice(0, 6) ?? "0", 16) % 360,
+            } as React.CSSProperties
+          }
+        >
+          {t.assigned_name.trim()[0]}
+          <span>{t.assigned_name.trim().split(/\s+/)[1]?.[0]}</span>
         </span>
       )}
     </>

@@ -19,9 +19,11 @@ class SqlCommentsStore:
         )
         return [Comment(*r) for r in rows]
 
-    async def add(self, tid: UUID, uid: UUID, message: str) -> None:
-        await self.db.execute(
+    async def add(self, tid: UUID, uid: UUID, message: str) -> UUID:
+        result = await self.db.execute(
             text("""INSERT INTO comments(task_id,author_id,message)
- VALUES(:tid,:uid,:message)"""),
+ VALUES(:tid,:uid,:message) RETURNING id"""),
             dict(tid=tid, uid=uid, message=message),
         )
+        cid: UUID = result.scalar_one()
+        return cid
