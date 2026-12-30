@@ -13,7 +13,7 @@ import { Button, Dialog, Problem } from "../shared/ui";
 import "./gantt.css";
 
 type Task = Model["Task"];
-type Plan = { task: Task; start?: string; end?: string };
+type Plan = { task: Task; actual?: string; start?: string; end?: string };
 const day = 86400000;
 const index = (iso: string) => Date.parse(iso) / day;
 const iso = (n: number) => new Date(n * day).toISOString().slice(0, 10);
@@ -33,6 +33,52 @@ const period = new Intl.DateTimeFormat("ru", {
   timeZone: "UTC",
 });
 const short = (s: string) => date.format(index(s) * day);
+
+function localDay(value: Date) {
+  return Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / day;
+}
+
+function timeline(task: Task, column: Model["Column"], today: number) {
+  const place = task.placements.find((p) => p.column_id === column.id);
+  const started = place?.started_at
+    ? localDay(new Date(place.started_at))
+    : null;
+  const finished = place?.finished_at
+    ? localDay(new Date(place.finished_at))
+    : null;
+  const due = task.due ? index(task.due) : null;
+  const planned = task.start_date
+    ? index(task.start_date)
+    : started !== null && due !== null && started <= due
+      ? started
+      : null;
+  const until =
+    finished ?? (started !== null && !column.completed ? today : null);
+  const actual =
+    started !== null
+      ? short(iso(started)) +
+        " — " +
+        (finished !== null
+          ? short(iso(finished))
+          : column.completed
+            ? "дата неизвестна"
+            : "сегодня")
+      : finished !== null
+        ? "Завершено " + short(iso(finished))
+        : "";
+  const late = due !== null && until !== null ? Math.max(0, until - due) : 0;
+  return {
+    task,
+    started,
+    finished,
+    planned,
+    until,
+    actual,
+    late,
+    due,
+    sort: planned ?? started ?? due ?? finished ?? Infinity,
+  };
+}
 
 function Schedule({
   plan,
@@ -88,9 +134,14 @@ function Schedule({
         </strong>
         <Dates start={start ?? task.start_date} due={end ?? task.due} />
         <small>
-          Без даты начала на диаграмме будет отмечен только срок. Даты общие для
-          всех досок задачи.
+          Если оставить начало пустым, план будет отсчитываться от перехода в «В
+          работе». План общий для всех досок.
         </small>
+        {plan.actual && (
+          <p className="rounded-lg bg-mist p-3">
+            Факт на этой доске · {plan.actual}
+          </p>
+        )}
         <Problem error={save.error} />
         <div className="row flex-wrap">
           <Button type="submit" className="primary" disabled={save.isPending}>
@@ -111,18 +162,17 @@ function Schedule({
 }
 
 function Track({
-  task,
+  row,
   first,
   days,
-  color,
   edit,
 }: {
-  task: Task;
+  row: ReturnType<typeof timeline>;
   first: number;
   days: number;
-  color: string;
   edit: (plan: Plan) => void;
 }) {
+  const { task, started, finished, until, actual } = row;
   const selection = useRef<Plan | null>(null);
   const [drag, draw] = useState<{ from: number; to: number }>();
   const draft = drag && drag.from !== drag.to ? drag : undefined;
@@ -137,21 +187,42 @@ function Track({
         ),
       ),
     );
-  const due = draft
-    ? Math.max(draft.from, draft.to)
-    : task.due
-      ? index(task.due)
+  const due = draft ? Math.max(draft.from, draft.to) : row.due;
+  const start = draft ? Math.min(draft.from, draft.to) : row.planned;
+  const last = first + days - 1;
+  function bar(from: number | null, to: number | null) {
+    if (from === null || to === null || from > last || to < first || to < from)
+      return null;
+    const left = Math.max(first, from);
+    return {
+      left: ((left - first) / days) * 100 + "%",
+      width: ((Math.min(last, to) - left + 1) / days) * 100 + "%",
+    };
+  }
+  const plan = bar(start, due);
+  const work = bar(started, until);
+  const late =
+    started !== null && due !== null
+      ? bar(Math.max(started, due + 1), until)
       : null;
-  const start = draft
-    ? Math.min(draft.from, draft.to)
-    : task.start_date
-      ? index(task.start_date)
+  const marker = (n: number | null) =>
+    n !== null && first <= n && n <= last
+      ? ((n - first + 0.5) / days) * 100 + "%"
       : null;
-  const left = Math.max(first, start ?? due ?? first);
-  const right = Math.min(first + days - 1, due ?? first);
-  const label = task.due
-    ? (task.start_date ? short(task.start_date) + " — " : "") + short(task.due)
-    : "Без дат";
+  const deadline = marker(due);
+  const done = marker(finished);
+  const label =
+    [
+      due !== null
+        ? (start !== null ? "План · " + short(iso(start)) + " — " : "Срок · ") +
+          short(iso(due))
+        : "",
+      actual && "Факт · " + actual,
+    ]
+      .filter(Boolean)
+      .join(" / ") || "Без дат";
+  const nearest = due ?? finished ?? started;
+  const offscreen = !plan && !work && !deadline && !done && nearest !== null;
   return (
     <button
       type="button"
@@ -181,40 +252,42 @@ function Track({
       }}
       onLostPointerCapture={() => draw(undefined)}
       onClick={() => {
-        edit(selection.current ?? { task });
+        edit({ ...(selection.current ?? { task }), actual });
         selection.current = null;
         draw(undefined);
       }}
     >
-      {due === null ? (
+      {plan && <span className="g-bar" style={plan} />}
+      {work && (
+        <span
+          className="g-actual"
+          style={{
+            ...work,
+            background: finished !== null ? "#188463" : "#1972c5",
+          }}
+        />
+      )}
+      {late && <span className="g-late" style={late} />}
+      {deadline && !plan && (
+        <span className="g-diamond" style={{ left: deadline }} />
+      )}
+      {done && (
+        <span className="g-done" style={{ left: done }}>
+          ✓
+        </span>
+      )}
+      {nearest === null ? (
         <span className="g-unscheduled">
           <CalendarPlus />
           Запланировать
         </span>
-      ) : left > right ? (
-        <span className={due < first ? "g-before" : "g-after"}>
-          {due < first ? "← " + label : label + " →"}
+      ) : offscreen ? (
+        <span className={nearest < first ? "g-before" : "g-after"}>
+          {nearest < first
+            ? "← " + short(iso(nearest))
+            : short(iso(nearest)) + " →"}
         </span>
-      ) : start === null ? (
-        <span
-          className="g-diamond"
-          style={{
-            left: ((due - first + 0.5) / days) * 100 + "%",
-            background: color,
-          }}
-        />
-      ) : (
-        <span
-          className="g-bar"
-          style={{
-            left: ((left - first) / days) * 100 + "%",
-            width: ((right - left + 1) / days) * 100 + "%",
-            background: color,
-          }}
-        >
-          {due - start + 1} д.
-        </span>
-      )}
+      ) : null}
     </button>
   );
 }
@@ -230,9 +303,7 @@ export function Gantt({
   open: (id: string) => void;
   add: (id: string) => void;
 }) {
-  const now = new Date();
-  const today =
-    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / day;
+  const today = localDay(new Date());
   const [days, zoom] = useState(() =>
     matchMedia("(max-width:760px)").matches ? 7 : 14,
   );
@@ -244,12 +315,9 @@ export function Gantt({
   const groups = columns.map((c) => ({
     c,
     items: tasks(c.id)
-      .filter((t) => !only || t.due)
-      .sort((a, b) =>
-        (a.start_date ?? a.due ?? "z").localeCompare(
-          b.start_date ?? b.due ?? "z",
-        ),
-      ),
+      .map((t) => timeline(t, c, today))
+      .filter((row) => !only || row.sort !== Infinity)
+      .sort((a, b) => a.sort - b.sort),
   }));
   const dates = Array.from({ length: days }, (_, i) => first + i);
   const title = period.formatRange(first * day, (first + days - 1) * day);
@@ -294,6 +362,13 @@ export function Gantt({
           <option value={28}>4 недели</option>
         </select>
       </div>
+      <div className="g-legend">
+        <span>План</span>
+        <span>Факт</span>
+        <span>Просрочка</span>
+        <span>◆ Срок</span>
+        <span>✓ Готово</span>
+      </div>
       <div ref={scroll} className="g-scroll">
         <div
           className="g-sheet"
@@ -309,9 +384,7 @@ export function Gantt({
             ))}
           </div>
           <div className="g-row g-header">
-            <strong>
-              Задачи<small className="g-key">◆ Срок</small>
-            </strong>
+            <strong>Задачи</strong>
             <div>
               {dates.map((n) => (
                 <span
@@ -357,35 +430,38 @@ export function Gantt({
                   </div>
                 </div>
                 {!hidden &&
-                  items.map((task) => (
-                    <div key={task.id} className="g-row g-task">
-                      <button
-                        className="g-name"
-                        type="button"
-                        onClick={() => open(task.id)}
-                        title={task.title}
-                      >
-                        <span>{task.title}</span>
-                        <small>
-                          #{task.number}{" "}
-                          {task.due
-                            ? " · " +
-                              (task.start_date
-                                ? short(task.start_date) + " — "
-                                : "") +
-                              short(task.due)
-                            : ""}
-                        </small>
-                      </button>
-                      <Track
-                        task={task}
-                        first={first}
-                        days={days}
-                        color={c.color}
-                        edit={edit}
-                      />
-                    </div>
-                  ))}
+                  items.map((row) => {
+                    const { task } = row;
+                    return (
+                      <div key={task.id} className="g-row g-task">
+                        <button
+                          className="g-name"
+                          type="button"
+                          onClick={() => open(task.id)}
+                          title={task.title}
+                        >
+                          <span>{task.title}</span>
+                          <small>
+                            #{task.number}
+                            {row.late > 0 && (
+                              <b className="g-overdue"> +{row.late} д.</b>
+                            )}
+                            {task.due
+                              ? " · до " + short(task.due)
+                              : row.actual
+                                ? " · " + row.actual
+                                : ""}
+                          </small>
+                        </button>
+                        <Track
+                          row={row}
+                          first={first}
+                          days={days}
+                          edit={edit}
+                        />
+                      </div>
+                    );
+                  })}
               </section>
             );
           })}
