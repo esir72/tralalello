@@ -42,12 +42,14 @@ export function Dialog({
   children,
   side = false,
   allowSwipeClose,
+  beforeDismiss,
   dismissDisabled = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   side?: boolean;
+  beforeDismiss?: (finish: () => void) => void;
   allowSwipeClose?: () => boolean;
   dismissDisabled?: boolean;
 }) {
@@ -58,7 +60,11 @@ export function Dialog({
   });
   // The parent unmounts this dialog on close. Keep it mounted for the exit only.
   function dismiss() {
-    if (dismissDisabled) return;
+    if (dismissDisabled || panel.current?.dataset.leaving) return;
+    if (beforeDismiss) beforeDismiss(finish);
+    else finish();
+  }
+  function finish() {
     const node = panel.current;
     if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return close();

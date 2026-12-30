@@ -2,7 +2,7 @@ import { useCardVisit } from "../features/board-activity";
 import { Attachments, PendingFiles, upload } from "../features/attachments";
 import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useImperativeHandle, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Check, Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
@@ -32,13 +32,8 @@ export function TaskPanel({
   close: () => void;
   board?: BoardContext;
 }) {
-  const saved = useRef("");
-  const editor = useRef<HTMLFormElement | null>(null);
   const comment = useRef<HTMLInputElement>(null);
-  const captureEditor = useCallback((form: HTMLFormElement | null) => {
-    editor.current = form;
-    if (form) saved.current = snapshot(form);
-  }, []);
+  const dismiss = useRef<((finish: () => void) => void) | null>(null);
   const { data, error, isFetchedAfterMount } = useQuery({
     refetchOnMount: "always",
     queryKey: ["task", tid],
@@ -49,26 +44,28 @@ export function TaskPanel({
   return (
     <Dialog
       side
-      allowSwipeClose={() => {
-        const dirty =
-          editor.current && snapshot(editor.current) !== saved.current;
-        return (
-          (!dirty && !comment.current?.value.trim()) ||
-          confirm("Закрыть задачу? Несохранённые изменения будут потеряны.")
-        );
+      allowSwipeClose={() => true}
+      beforeDismiss={(finish) => {
+        if (
+          comment.current?.value.trim() &&
+          !confirm("Закрыть без отправки комментария?")
+        )
+          return;
+        if (dismiss.current) dismiss.current(finish);
+        else finish();
       }}
       title={data ? "Задача #" + data.number : "Задача"}
       close={close}
     >
       <Problem error={error} />
-      {data && isFetchedAfterMount && !error ? (
+      {data && isFetchedAfterMount ? (
         <Details
           key={tid}
           initial={data}
           board={board}
           close={close}
           comment={comment}
-          editor={captureEditor}
+          dismiss={dismiss}
         />
       ) : (
         !error && <Loading label="Открываем задачу" kind="detail" />
@@ -77,7 +74,7 @@ export function TaskPanel({
   );
 }
 function Details({
-  editor,
+  dismiss,
   comment,
   board,
   initial,
@@ -85,10 +82,17 @@ function Details({
 }: {
   board?: BoardContext;
   initial: Model["Task"];
-  editor: React.RefCallback<HTMLFormElement>;
+  dismiss: React.Ref<(finish: () => void) => void>;
   comment: React.RefObject<HTMLInputElement | null>;
   close: () => void;
 }) {
+  const saved = useRef("");
+  const editor = useRef<HTMLFormElement | null>(null);
+
+  const captureEditor = useCallback((form: HTMLFormElement | null) => {
+    editor.current = form;
+    if (form) saved.current = snapshot(form);
+  }, []);
   const [task] = useState(initial);
   useCardVisit(board?.bid, task.id, board?.through);
   const [plan, setPlan] = useState(false);
@@ -112,7 +116,7 @@ function Details({
           version: task.version,
           fields: fields(data),
         };
-        if (scheduling && placement) {
+        if (scheduling && placement && data.has("destination")) {
           await api.POST("/api/v1/tasks/{tid}/placements/{bid}/plan", {
             params: { path: { tid: task.id, bid: placement.board_id } },
             body: {
@@ -123,12 +127,34 @@ function Details({
           });
         } else await api.PATCH("/api/v1/tasks/{tid}", { params, body });
       } else await api.DELETE("/api/v1/tasks/{tid}", { params });
-      close();
     },
-    onSettled: () => cache.invalidateQueries(),
+    onSettled: () => {
+      void cache.invalidateQueries();
+    },
   });
+  function saveOnClose(finish: () => void) {
+    if (update.isPending) return;
+    const form = editor.current;
+    if (!form) return finish();
+    // Returning from backlog requires the explicit submit button.
+    const data = new FormData(form);
+    data.delete("destination");
+    if (JSON.stringify([...data]) === saved.current) return finish();
+
+    if (form.reportValidity()) update.mutate(data, { onSuccess: finish });
+  }
+  useImperativeHandle(dismiss, () => saveOnClose);
   return (
     <>
+      {update.isError && (
+        <Button
+          onClick={() => {
+            if (confirm("Закрыть без сохранения правок?")) close();
+          }}
+        >
+          Закрыть без сохранения
+        </Button>
+      )}
       {initial.version !== task.version && (
         <p role="alert">
           Задачу изменили. Скопируйте свои правки и откройте её заново.
@@ -136,10 +162,11 @@ function Details({
       )}
       <form
         className="task-editor"
-        ref={editor}
+        ref={captureEditor}
+        inert={update.isPending}
         onSubmit={(e) => {
           e.preventDefault();
-          update.mutate(new FormData(e.currentTarget));
+          update.mutate(new FormData(e.currentTarget), { onSuccess: close });
         }}
       >
         {placement &&
@@ -190,6 +217,7 @@ function Details({
           bid={board?.bid ?? task.placements[0]?.board_id}
         />
         <Problem error={update.error} />
+        {update.isPending && <small role="status">Сохраняем…</small>}
         <div className="row flex-wrap task-actions">
           <Button className="primary" type="submit" disabled={update.isPending}>
             {scheduling ? "Сохранить и вернуть на доску" : "Сохранить"}
@@ -208,14 +236,16 @@ function Details({
         </div>
       </form>
       <Attachments task={initial} />
-      {!scheduling && <Locations task={initial} close={close} />}
+      {!scheduling && (
+        <Locations task={initial} close={() => saveOnClose(close)} />
+      )}
       <Comments task={initial} input={comment} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button
           className="danger mt-auto"
           onClick={() => {
             if (confirm("Удалить задачу со всех досок?"))
-              update.mutate(undefined);
+              update.mutate(undefined, { onSuccess: close });
           }}
         >
           <Trash2 />
