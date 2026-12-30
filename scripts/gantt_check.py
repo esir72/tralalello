@@ -76,6 +76,13 @@ with sync_playwright() as pw:
         expect(page.locator(".g-bar")).to_have_count(4)
         expect(page.locator(".g-actual")).to_have_count(2)
         expect(page.locator(".g-done")).to_have_count(1)
+        scroll = page.locator(".g-scroll")
+        initial = scroll.evaluate("el=>el.scrollLeft")
+        group_button = page.locator(".g-group-name button").first
+        for expanded in ("false", "true"):
+            group_button.click()
+            expect(group_button).to_have_attribute("aria-expanded", expanded)
+            assert scroll.evaluate("el=>el.scrollLeft") == initial
         page.screenshot(path=root / ".local/gantt-desktop.png")
         page.get_by_label("Показать задачи").select_option("dates")
         expect(page.locator(".g-track")).to_have_count(4)

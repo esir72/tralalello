@@ -85,7 +85,7 @@
   overflow: auto;
   flex: 1;
   overscroll-behavior: contain;
-  scroll-padding-left: var(--names);
+  overflow-anchor: none;
   scroll-padding-top: 62px;
 }
 .g-sheet {
@@ -214,6 +214,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.g-group-name small {
+  flex: none;
+  white-space: nowrap;
 }
 .g-group-name svg {
   width: 16px;
@@ -487,6 +491,7 @@
     gap: 2px;
   }
   .g-group-name strong {
+    font-size: 11px;
     white-space: normal;
     line-height: 14px;
     max-height: 28px;
