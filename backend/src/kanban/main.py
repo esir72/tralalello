@@ -18,6 +18,7 @@ from kanban.modules.boards.presentation import router as boards_router
 from kanban.modules.comments.presentation import router as comments_router
 from kanban.modules.identity.presentation import router as auth_router
 from kanban.modules.inbox.presentation import router as inbox_router
+from kanban.modules.integrations.oauth.presentation import router as oauth_router
 from kanban.modules.integrations.presentation import router as integrations_router
 from kanban.modules.notifications.presentation import router as notifications_router
 from kanban.modules.tasks.presentation import router as tasks_router
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     setup_dishka(container, app)
     configure_http(app)
     mount(app, container)
+    app.include_router(oauth_router)
     app.include_router(comments_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(notifications_router, dependencies=[Depends(HTTPBearer(auto_error=False))])
     app.include_router(auth_router, dependencies=[Depends(HTTPBearer(auto_error=False))])

@@ -6,6 +6,15 @@ from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
+    public_host: str = Field(default="localhost", pattern=r"^[a-zA-Z0-9.-]+$")
+    app_port: int = Field(default=8080, ge=1, le=65535)
+
+    @property
+    def issuer(self) -> str:
+        if self.public_host == "localhost":
+            return f"http://localhost:{self.app_port}"
+        return "https://" + self.public_host
+
     model_config = SettingsConfigDict(
         secrets_dir=[p for p in ("/run/secrets", "/keys") if Path(p).is_dir()],
         hide_input_in_errors=True,

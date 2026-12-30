@@ -199,6 +199,18 @@ async def move_task(
     return await get_task(ctx, task_id)
 
 
+def unauthorized(message: str) -> JSONResponse:
+    host = os.getenv("PUBLIC_HOST", "localhost")
+    origin = "https://" + host if host != "localhost" else (
+        "http://localhost:" + os.getenv("APP_PORT", "8080")
+    )
+    metadata = origin + "/.well-known/oauth-protected-resource/mcp"
+    return JSONResponse(
+        {"error": message}, 401,
+        headers={"WWW-Authenticate": f'Bearer resource_metadata="{metadata}", scope="mcp"'},
+    )
+
+
 class RequireToken:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -207,14 +219,14 @@ class RequireToken:
         if scope["type"] == "http":
             auth = dict(scope["headers"]).get(b"authorization", b"").decode("latin1")
             if not auth.startswith("Bearer sl_"):
-                await JSONResponse({"error": "Bearer token required"}, 401)(
+                await unauthorized("Bearer token required")(
                     scope, receive, send
                 )
                 return
             async with httpx.AsyncClient(transport=transport) as client:
                 r = await client.get(base + "/auth/me", headers={"Authorization": auth})
             if not r.is_success:
-                await JSONResponse({"error": "Invalid token"}, 401)(
+                await unauthorized("Invalid token")(
                     scope, receive, send
                 )
                 return

@@ -10,7 +10,8 @@
 		reverse_proxy mcp:8081
 	}
 
-	handle /api/* {
+	@api path /api/* /.well-known/oauth-*
+	handle @api {
 		request_body {
 			max_size 26MiB
 		}
