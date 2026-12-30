@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 
 from kanban.bootstrap.config import Settings
 from kanban.modules.integrations.oauth.application import (
-    CALLBACK,
     CLIENT,
+    CODEX,
     LIFETIME,
     SCOPE,
     Authorize,
     Exchange,
+    GrantTarget,
 )
 
 router = APIRouter(route_class=DishkaRoute, include_in_schema=False)
@@ -79,7 +80,9 @@ async def consent(
         return fail("access_denied")
     q = params(data.query)
     resource = settings.issuer + "/mcp"
-    if q.get("client_id") != CLIENT or q.get("redirect_uri") != CALLBACK:
+    target = GrantTarget(q.get("client_id", ""), resource)
+    redirect = q.get("redirect_uri", "")
+    if not target.accepts(redirect):
         return fail("invalid_client")
     reply = {"iss": settings.issuer}
     if "state" in q:
@@ -98,8 +101,8 @@ async def consent(
     elif not data.allow:
         reply["error"] = "access_denied"
     else:
-        reply["code"] = await action.execute(challenge, resource)
-    return JSONResponse({"redirect": CALLBACK + "?" + urlencode(reply)}, headers=CACHE)
+        reply["code"] = await action.execute(challenge, target, redirect)
+    return JSONResponse({"redirect": redirect + "?" + urlencode(reply)}, headers=CACHE)
 
 
 @router.post("/api/v1/oauth/token")
@@ -121,13 +124,14 @@ async def token(
     except UnicodeError:
         return fail("invalid_request")
     if (
-        q.get("client_id") != CLIENT
+        q.get("client_id") not in (CLIENT, CODEX)
         or "authorization" in request.headers
         or "client_secret" in q
         or "client_assertion" in q
     ):
         return fail("invalid_client")
     resource = settings.issuer + "/mcp"
+    target = GrantTarget(q["client_id"], resource)
     if q.get("resource", resource) != resource:
         return fail("invalid_target")
     if q.get("scope", SCOPE).strip() != SCOPE:
@@ -135,14 +139,14 @@ async def token(
     if q.get("grant_type") == "authorization_code":
         verifier = q.get("code_verifier", "")
         if (
-            q.get("redirect_uri") != CALLBACK
+            not target.accepts(q.get("redirect_uri", ""))
             or not re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier)
             or not q.get("code")
         ):
             return fail("invalid_grant")
-        pair = await action.execute(resource, q["code"], verifier)
+        pair = await action.execute(target, q["code"], verifier, q["redirect_uri"])
     elif q.get("grant_type") == "refresh_token" and q.get("refresh_token"):
-        pair = await action.execute(resource, q["refresh_token"], None)
+        pair = await action.execute(target, q["refresh_token"])
     else:
         return fail("unsupported_grant_type")
     if not pair:

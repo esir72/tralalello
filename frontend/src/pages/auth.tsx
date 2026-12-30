@@ -11,6 +11,13 @@ const form = z.object({
   email: z.email("Проверьте адрес почты"),
   password: z.string().min(8, "Минимум 8 символов"),
 });
+function clientName() {
+  const id = new URLSearchParams(location.search).get("client_id");
+  if (id === "https://chatgpt.com/oauth/codex/client.json") return "Codex";
+  if (id === "https://chatgpt.com/oauth/client.json") return "ChatGPT";
+  return null;
+}
+
 export function Auth({
   invite = false,
   oauth = false,
@@ -43,8 +50,8 @@ export function Auth({
         <h1>{signup ? "Создать аккаунт" : "Вход в аккаунт"}</h1>
         {oauth && (
           <p>
-            Войдите в Тралалелло, чтобы выбрать, разрешить ли ChatGPT доступ к
-            задачам.
+            Войдите в Тралалелло, чтобы выбрать, разрешить ли{" "}
+            {clientName() ?? "приложению"} доступ к задачам.
           </p>
         )}
         {invite && (
@@ -110,7 +117,8 @@ export function Auth({
   );
 }
 
-export function ChatGPTConsent({ user }: { user: Model["User"] }) {
+export function OAuthConsent({ user }: { user: Model["User"] }) {
+  const client = clientName();
   const decision = useMutation({
     mutationFn: async (allow: boolean) => {
       const response = await fetch("/api/v1/oauth/consent", {
@@ -124,19 +132,27 @@ export function ChatGPTConsent({ user }: { user: Model["User"] }) {
       });
       if (!response.ok)
         throw new Error(
-          "Запрос недействителен. Начните подключение заново в ChatGPT.",
+          "Запрос недействителен. Начните подключение заново в приложении.",
         );
       const result: { redirect: string } = await response.json();
       location.replace(result.redirect);
     },
   });
+  if (!client)
+    return (
+      <AuthLayout>
+        <p role="alert">
+          Неизвестный клиент. Начните подключение из ChatGPT или Codex.
+        </p>
+      </AuthLayout>
+    );
   return (
     <AuthLayout>
       <div className="grid min-w-0 gap-5">
-        <h1>Подключить ChatGPT?</h1>
+        <h1>Подключить {client}?</h1>
         <p className="break-all">{user.email}</p>
         <p>
-          ChatGPT сможет читать ваши доски, колонки и входящие, создавать и
+          {client} сможет читать ваши доски, колонки и входящие, создавать и
           редактировать задачи, добавлять их на доски и перемещать между
           колонками.
         </p>
@@ -144,6 +160,12 @@ export function ChatGPTConsent({ user }: { user: Model["User"] }) {
           Изменения общих задач увидят другие участники. Отозвать доступ можно в
           профиле в разделе «Личные токены».
         </p>
+        {client === "Codex" && (
+          <p>
+            Подтверждайте доступ, только если вы запустили подключение в Codex
+            на этом компьютере.
+          </p>
+        )}
         <Problem error={decision.error} />
         <Button
           className="primary"
