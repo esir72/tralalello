@@ -2,9 +2,9 @@
 
 import asyncio
 import secrets
+import shutil
 import ssl
 import subprocess
-import shutil
 from pathlib import Path
 
 from alembic import command
@@ -45,7 +45,8 @@ async def main():
                     text("ALTER ROLE kanban_app SET search_path = kanban")
                 )
                 dsn = url.set(username="kanban_app", password=password)
-                subprocess.run(
+                await asyncio.to_thread(
+                    subprocess.run,
                     [
                         shutil.which("vercel.cmd") or "vercel",
                         "env",

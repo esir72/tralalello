@@ -28,7 +28,8 @@ for project in ("backend", "mcp-server"):
     data = tomllib.loads((root / project / "pyproject.toml").read_text())
     deps.update(data["project"]["dependencies"])
 (stage / "pyproject.toml").write_text(
-    '[project]\nname = "tralalello"\nversion = "1.0.0"\nrequires-python = ">=3.13,<3.14"\ndependencies = '
+    '[project]\nname = "tralalello"\nversion = "1.0.0"\nrequires-python = ">=3.13,<3.14"\n'
+    'dependencies = '
     + json.dumps(sorted(deps))
     + "\n"
 )

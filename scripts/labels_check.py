@@ -106,7 +106,9 @@ with sync_playwright() as pw:
         search = page.get_by_label("Поиск или создание метки")
         search.fill("Архив")
         page.get_by_label("Цвет #55c594").click()
-        with page.expect_response(lambda r: "/labels?" in r.url and r.request.method == "POST") as saved:
+        with page.expect_response(
+            lambda r: "/labels?" in r.url and r.request.method == "POST"
+        ) as saved:
             page.get_by_text("Создать метку", exact=True).click()
             page.get_by_label("Снять метку Архив").click()
         assert saved.value.ok
@@ -127,7 +129,9 @@ with sync_playwright() as pw:
         page.locator(".newtask").first.click()
         sheet.locator("[name=title]").fill("Подключить отчёты")
         sheet.get_by_text("Выбрать метки", exact=True).click()
-        expect(options.filter(has_text="Архив")).to_have_css("background-color", "rgb(85, 197, 148)")
+        expect(options.filter(has_text="Архив")).to_have_css(
+            "background-color", "rgb(85, 197, 148)"
+        )
         search.fill("аналитика")
         expect(sheet.locator(".label-option")).to_have_count(1)
         expect(sheet.get_by_text("Создать метку", exact=True)).to_have_count(0)
