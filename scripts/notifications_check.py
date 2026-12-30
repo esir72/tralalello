@@ -29,6 +29,13 @@ with sync_playwright() as pw:
         page.locator(".tile").filter(has_text="Продуктовый спринт").click()
         page.locator(".card").first.wait_for()
         pages.append(page)
+    def send_comment(page):
+        button = page.get_by_role("button", name="Отправить", exact=True)
+        expect(button.locator("svg")).to_be_visible()
+        expect(button).to_have_text("")
+        assert button.evaluate("b => b.offsetHeight === b.form.querySelector('input').offsetHeight")
+        button.click()
+
     a, b = pages
     a.evaluate("""() => {
         window.received = [];
@@ -59,7 +66,7 @@ with sync_playwright() as pw:
         b.locator(".noticebell:visible").click()
         b.locator(".notice-item").filter(has_text=title).first.click()
         b.get_by_label("Комментарий", exact=True).fill("Когда релиз?")
-        b.get_by_text("Отправить", exact=True).click()
+        send_comment(b)
         expect(a.locator(".notice-toast")).to_contain_text("Когда релиз?")
         assert "Новый комментарий" in a.evaluate("window.received")
         a.reload()
@@ -73,7 +80,7 @@ with sync_playwright() as pw:
         a.get_by_label("Комментарий", exact=True).fill("@")
         a.get_by_text("@" + who["name"], exact=True).click()
         a.get_by_label("Комментарий", exact=True).press_sequentially("В пятницу")
-        a.get_by_text("Отправить", exact=True).click()
+        send_comment(a)
         expect(b.locator(".notice-toast")).to_contain_text("Вас упомянули")
         b.locator(".noticebell:visible").click()
         expect(b.locator(".notice-item").filter(has_text=title)).to_have_count(2)

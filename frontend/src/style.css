@@ -738,7 +738,11 @@ input[type="radio"]:focus-visible {
 .listrow a:hover {
   text-decoration: underline;
 }
-.send-comment svg,
+.sheet .send-comment {
+  flex: 0 0 44px;
+  align-self: stretch;
+  padding: 0;
+}
 .empty-lane,
 .urgent,
 .assignee > span {
@@ -829,16 +833,6 @@ input[type="radio"]:focus-visible {
   }
   .task-actions .primary {
     flex: auto;
-  }
-  .sheet .send-comment {
-    flex: 0 0 44px;
-    padding: 0;
-  }
-  .send-comment svg {
-    display: block;
-  }
-  .send-comment span {
-    display: none;
   }
 }
 @media (max-width: 374px) {
