@@ -1,10 +1,10 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from kanban.modules.tasks.application import (
     AttachTask,
@@ -37,6 +37,7 @@ class CheckItem(BaseModel):
 class Properties(BaseModel):
     priority: Literal["normal", "high", "low"]
     due: date | None
+    start_date: date | None = None
     labels: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(max_length=8)
     label_colors: dict[
         Annotated[str, Field(min_length=1, max_length=40)],
@@ -44,6 +45,12 @@ class Properties(BaseModel):
     ] = Field(default_factory=dict, max_length=8)
     checklist: list[CheckItem] = Field(max_length=60)
     assignee: UUID | Literal["keep", ""]
+
+    @model_validator(mode="after")
+    def check_interval(self) -> Self:
+        if self.start_date and (not self.due or self.start_date > self.due):
+            raise ValueError("Укажите срок не раньше даты начала.")
+        return self
 
 
 class NewTask(Title):
@@ -57,7 +64,7 @@ class EditData(Title):
 
     @property
     def properties(self) -> str | None:
-        return self.fields.model_dump_json() if self.fields else None
+        return self.fields.model_dump_json(exclude_unset=True) if self.fields else None
 
     description: str = Field(max_length=10000)
     version: int
@@ -100,7 +107,7 @@ async def create_task(action: FromDishka[CreateTask], bid: UUID, data: NewTask) 
         data.title,
         data.cid,
         data.description,
-        data.fields.model_dump_json() if data.fields else None,
+        data.fields.model_dump_json(exclude_unset=True) if data.fields else None,
     )
 
 
@@ -140,7 +147,7 @@ async def plan_task(action: FromDishka[PlanTask], tid: UUID, bid: UUID, data: Pl
         data.title,
         data.description,
         data.version,
-        data.fields.model_dump_json(),
+        data.fields.model_dump_json(exclude_unset=True),
     )
 
 

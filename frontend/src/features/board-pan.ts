@@ -9,7 +9,7 @@ export function boardPan(board: HTMLElement) {
       event.buttons !== 4
     )
       return;
-    const lanes = board.querySelector<HTMLElement>(".lanes");
+    const lanes = board.querySelector<HTMLElement>(".lanes, .g-scroll");
     if (!lanes || lanes.scrollWidth <= lanes.clientWidth) return;
 
     // Cancel browser autoscroll and the mouse sensor used for sorting cards.

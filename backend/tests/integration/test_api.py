@@ -135,7 +135,11 @@ async def test_workspace() -> None:
         plan["fields"]["label_colors"] = {"idea": "bad"}
         assert (await a.patch(idea_url, json=plan)).status_code == 422
         plan["fields"]["label_colors"] = {"idea": "#118866"}
+        plan["fields"]["start_date"] = "2027-01-04"
+        assert (await a.patch(idea_url, json=plan)).status_code == 422
+        plan["fields"]["start_date"] = "2026-12-29"
         assert (await a.patch(idea_url, json=plan)).is_success
+        assert (await b.get(idea_url)).json()["start_date"] == "2026-12-29"
         assert (await b.get("labels", params={"bid": bid})).json() == {"idea": "#118866"}
         assert (await a.get("labels")).json() == {}
         label = dict(name="Review", color="#556677")
@@ -147,6 +151,7 @@ async def test_workspace() -> None:
         del plan["fields"]["label_colors"]
         assert (await a.patch(path, json=dict(cid=backlog, version=2))).is_success
         parked = (await a.get(idea_url)).json()
+        assert parked["start_date"] is None
         assert parked["due"] is None and parked["version"] == 3 and parked["labels"] == ["idea"]
         assert (await b.post(path + "/plan", json=plan)).status_code == 409
         assert (await b.get(idea_url)).json() == parked
@@ -159,6 +164,7 @@ async def test_workspace() -> None:
         planned = (await a.get(idea_url)).json()
         assert planned["placements"][0]["column_id"] == c1
         assert planned["label_colors"] == {"idea": "#118866"}
+        assert planned["start_date"] == "2026-12-29"
         assert planned["priority"] == "high" and planned["due"] == "2027-01-03"
         files_url = idea_url + "/attachments"
         payload = {"file": ("план.txt", b"draft")}

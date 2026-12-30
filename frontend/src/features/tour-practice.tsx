@@ -71,6 +71,7 @@ export function Practice({
     version: 1,
     creator_id: "demo",
     due: null,
+    start_date: null,
     labels: [],
     label_colors: {},
     checklist: [],

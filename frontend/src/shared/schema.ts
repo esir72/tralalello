@@ -1110,6 +1110,8 @@ export interface components {
       priority: "normal" | "high" | "low";
       /** Due */
       due: string | null;
+      /** Start Date */
+      start_date?: string | null;
       /** Labels */
       labels: string[];
       /** Label Colors */
@@ -1193,6 +1195,8 @@ export interface components {
       label_colors: {
         [key: string]: string;
       };
+      /** Start Date */
+      start_date: string | null;
     };
     /** TokenInfo */
     TokenInfo: {
