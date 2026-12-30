@@ -4,10 +4,12 @@ import { ensureBacklog } from "../features/backlog";
 import { byPriority, priorityProps } from "../features/priority";
 import { BoardLanes } from "../features/card-gestures";
 import { ColumnSwitcher } from "../features/column-switcher";
+import { Gantt } from "./gantt";
 import { ListView } from "./list-view";
 import {
   List,
   Columns3,
+  ChartGantt,
   Archive,
   Search,
   SlidersHorizontal,
@@ -83,6 +85,7 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
   });
   const all = cards.data ?? [];
   const list = search.get("view") === "list";
+  const gantt = search.get("view") === "gantt";
   const planning = search.get("view") === "backlog";
   const [idea, setIdea] = useState("");
   const capture = useMutation({
@@ -149,7 +152,7 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
         <div className="toggle">
           <Button
             data-tour="kanban"
-            aria-pressed={!list && !planning}
+            aria-pressed={!list && !planning && !gantt}
             onClick={() => filter("view", "")}
           >
             <Columns3 />
@@ -162,6 +165,10 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
           >
             <List />
             Список
+          </Button>
+          <Button aria-pressed={gantt} onClick={() => filter("view", "gantt")}>
+            <ChartGantt />
+            Гант
           </Button>
           <BacklogTarget
             selected={planning}
@@ -276,7 +283,14 @@ export function Kanban({ bid, updates }: { bid: string; updates?: Updates }) {
           <Problem error={capture.error} />
         </>
       )}
-      {planning && !visible.length ? (
+      {gantt ? (
+        <Gantt
+          columns={cols}
+          tasks={tasks}
+          open={(id) => filter("task", id)}
+          add={add}
+        />
+      ) : planning && !visible.length ? (
         <div className="empty">
           {scoped.length ? (
             "Нет задач по выбранным фильтрам"
