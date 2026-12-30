@@ -2,9 +2,9 @@ import { useCardVisit } from "../features/board-activity";
 import { Attachments, PendingFiles, upload } from "../features/attachments";
 import { Comments } from "../features/comments";
 import { Properties, fields } from "../features/properties";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Link2, Trash2, CalendarPlus } from "lucide-react";
+import { Check, Link2, Trash2, CalendarPlus } from "lucide-react";
 import { api, cache, type Model } from "../shared/api";
 import {
   Loading,
@@ -20,6 +20,9 @@ type BoardContext = {
   bid: string;
   columns: Model["Column"][];
 };
+function snapshot(form: HTMLFormElement) {
+  return JSON.stringify([...new FormData(form)]);
+}
 export function TaskPanel({
   tid,
   close,
@@ -29,6 +32,13 @@ export function TaskPanel({
   close: () => void;
   board?: BoardContext;
 }) {
+  const saved = useRef("");
+  const editor = useRef<HTMLFormElement | null>(null);
+  const comment = useRef<HTMLInputElement>(null);
+  const captureEditor = useCallback((form: HTMLFormElement | null) => {
+    editor.current = form;
+    if (form) saved.current = snapshot(form);
+  }, []);
   const { data, error, isFetchedAfterMount } = useQuery({
     refetchOnMount: "always",
     queryKey: ["task", tid],
@@ -39,12 +49,27 @@ export function TaskPanel({
   return (
     <Dialog
       side
+      allowSwipeClose={() => {
+        const dirty =
+          editor.current && snapshot(editor.current) !== saved.current;
+        return (
+          (!dirty && !comment.current?.value.trim()) ||
+          confirm("Закрыть задачу? Несохранённые изменения будут потеряны.")
+        );
+      }}
       title={data ? "Задача #" + data.number : "Задача"}
       close={close}
     >
       <Problem error={error} />
       {data && isFetchedAfterMount && !error ? (
-        <Details key={tid} initial={data} board={board} close={close} />
+        <Details
+          key={tid}
+          initial={data}
+          board={board}
+          close={close}
+          comment={comment}
+          editor={captureEditor}
+        />
       ) : (
         !error && <Loading label="Открываем задачу" kind="detail" />
       )}
@@ -52,12 +77,16 @@ export function TaskPanel({
   );
 }
 function Details({
+  editor,
+  comment,
   board,
   initial,
   close,
 }: {
   board?: BoardContext;
   initial: Model["Task"];
+  editor: React.RefCallback<HTMLFormElement>;
+  comment: React.RefObject<HTMLInputElement | null>;
   close: () => void;
 }) {
   const [task] = useState(initial);
@@ -106,6 +135,8 @@ function Details({
         </p>
       )}
       <form
+        className="task-editor"
+        ref={editor}
         onSubmit={(e) => {
           e.preventDefault();
           update.mutate(new FormData(e.currentTarget));
@@ -159,24 +190,26 @@ function Details({
           bid={board?.bid ?? task.placements[0]?.board_id}
         />
         <Problem error={update.error} />
-        <div className="row flex-wrap">
+        <div className="row flex-wrap task-actions">
           <Button className="primary" type="submit" disabled={update.isPending}>
             {scheduling ? "Сохранить и вернуть на доску" : "Сохранить"}
           </Button>
           <Button
+            className="copy-task-link"
+            aria-label={copied ? "Скопировано" : "Скопировать ссылку"}
             onClick={async () => {
               await navigator.clipboard.writeText(location.href);
               copy(true);
             }}
           >
-            <Link2 />
-            {copied ? "Скопировано" : "Скопировать ссылку"}
+            {copied ? <Check /> : <Link2 />}
+            <span>{copied ? "Скопировано" : "Скопировать ссылку"}</span>
           </Button>
         </div>
       </form>
       <Attachments task={initial} />
       {!scheduling && <Locations task={initial} close={close} />}
-      <Comments task={initial} />
+      <Comments task={initial} input={comment} />
       {cache.getQueryData<Model["User"]>(["me"])?.id === task.creator_id && (
         <Button
           className="danger mt-auto"
@@ -194,17 +227,25 @@ function Details({
 }
 
 function TaskFields({ task, bid }: { task?: Model["Task"]; bid?: string }) {
+  // Keep the uncontrolled field mounted when the phone rotates.
+  const [multiline] = useState(() => matchMedia("(max-width: 600px)").matches);
+  const title = {
+    placeholder: "Что нужно сделать?",
+    required: true,
+    name: "title",
+    maxLength: 250,
+    defaultValue: task?.title,
+  };
   return (
     <>
-      {" "}
-      <Field
-        label="Название задачи"
-        placeholder="Что нужно сделать?"
-        required
-        name="title"
-        maxLength={250}
-        defaultValue={task?.title}
-      />
+      {multiline ? (
+        <label>
+          Название задачи
+          <textarea {...title} rows={2} className="phone-title" />
+        </label>
+      ) : (
+        <Field label="Название задачи" {...title} />
+      )}
       <label>
         Описание
         <textarea

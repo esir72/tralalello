@@ -83,8 +83,69 @@ with sync_playwright() as pw:
         expect(card).to_be_in_viewport()
         card.locator(".card-content").tap()
         expect(page.locator(".sheet")).to_be_visible()
-        page.keyboard.press("Escape")
+        sheet = page.locator(".sheet")
+        title_input = sheet.locator('[name="title"]')
+        expect(title_input).to_have_value(title)
+
+        def settled():
+            sheet.evaluate(
+                "node => Promise.all(node.getAnimations().map(a => a.finished))"
+            )
+            expect(sheet).to_be_visible()
+
+        settled()
+        slide(108, 48, y=42)
+        touch("End")
+        # A second contact on the briefly exposed backdrop must not dismiss.
+        touch("Start", 25, 145)
+        touch("End")
+        settled()
+        slide(280, 95, y=145)
+        touch("End")
+        settled()
+        slide(280, 48, y=42)
+        touch("Cancel")
+        settled()
+        title_input.fill(title + "!")
+        warnings = []
+
+        def cancel_close(dialog):
+            warnings.append(dialog.message)
+            dialog.dismiss()
+
+        page.once("dialog", cancel_close)
+        slide(280, 48, y=42)
+        touch("End")
+        settled()
+        assert warnings
+        expect(title_input).to_have_value(title + "!")
+        title_input.fill(title)
+        comment = sheet.get_by_label("Комментарий", exact=True)
+        comment.fill("Черновик")
+        page.once("dialog", cancel_close)
+        slide(280, 48, y=32)
+        touch("End")
+        settled()
+        expect(comment).to_have_value("Черновик")
+        assert len(warnings) == 2
+        comment.fill("")
+        sheet.evaluate("node => node.scrollTop = 0")
+        slide(62, 48, dy=-240, y=400)
+        touch("End")
+        expect(sheet).to_be_visible()
+        page.wait_for_function("document.querySelector('.sheet').scrollTop > 0")
+        sheet.evaluate("node => node.scrollTop = 0")
+        page.emulate_media(reduced_motion="reduce")
+        slide(280, 48, y=42)
+        touch("End")
         expect(page.locator(".sheet")).to_have_count(0)
+        page.emulate_media(reduced_motion="no-preference")
+        card.locator(".card-content").tap()
+        expect(title_input).to_have_value(title)
+        settled()
+        slide(280, 48, y=42)
+        touch("End")
+        expect(sheet).to_have_count(0)
         # Below the last task and in an empty lane, both edges must page.
         lane_box = lanes.first.bounding_box()
         blank = lane_box["y"] + lane_box["height"] - 50

@@ -157,8 +157,17 @@ export function Meta({ task: t }: { task: Model["Task"] }) {
         </small>
       )}
       {t.assigned_name && (
-        <span className="avatar ml-auto" title={t.assigned_name}>
-          {t.assigned_name[0]}
+        <span
+          className="avatar ml-auto assignee"
+          title={t.assigned_name}
+          style={
+            {
+              "--hue": parseInt(t.assignee?.slice(0, 6) ?? "0", 16) % 360,
+            } as React.CSSProperties
+          }
+        >
+          {t.assigned_name.trim()[0]}
+          <span>{t.assigned_name.trim().split(/\s+/)[1]?.[0]}</span>
         </span>
       )}
     </>
