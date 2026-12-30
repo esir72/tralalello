@@ -1,7 +1,65 @@
-import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import template from "./mcp-prompt.txt?raw";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api, cache } from "../shared/api";
 import { Button, Field, Problem } from "../shared/ui";
+
+function McpPrompt() {
+  const prompt = template
+    .trim()
+    .replace("{MCP_URL}", window.location.origin + "/mcp");
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const details = useRef<HTMLDetailsElement>(null);
+  const preview = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (status !== "copied") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setStatus("copied");
+    } catch {
+      if (details.current) details.current.open = true;
+      preview.current?.focus();
+      preview.current?.select();
+      setStatus("manual");
+    }
+  }
+
+  return (
+    <section className="grid min-w-0 gap-2 rounded-xl bg-mist p-3">
+      <h3 className="font-semibold">Подключить ИИ через MCP</h3>
+      <small>
+        Вставьте промпт в чат с агентом. Токен вводите только в защищённом поле
+        клиента.
+      </small>
+      <Button className="outlineBtn" onClick={copyPrompt} aria-live="polite">
+        {status === "copied" ? <Check /> : <Copy />}
+        {status === "copied" ? "Промпт скопирован" : "Скопировать промпт"}
+      </Button>
+      <details ref={details} className="min-w-0 text-sm">
+        <summary className="cursor-pointer text-ocean">Текст промпта</summary>
+        <textarea
+          ref={preview}
+          className="mt-2"
+          aria-label="Промпт для подключения MCP"
+          value={prompt}
+          readOnly
+          rows={6}
+        />
+      </details>
+      {status === "manual" && (
+        <small role="status">Скопируйте выделенный текст вручную.</small>
+      )}
+    </section>
+  );
+}
+
 export function Tokens() {
   const [secret, set] = useState("");
   const key = ["tokens"];
@@ -66,6 +124,7 @@ export function Tokens() {
         </label>
       )}
       <Problem error={list.error ?? action.error} />
+      <McpPrompt />
       {list.data?.map((t) => (
         <div className="row" key={t.id}>
           <span className="grow">{t.name}</span>
