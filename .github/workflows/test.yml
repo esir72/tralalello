@@ -53,6 +53,7 @@ jobs:
           uv sync --locked
           uv run python smoke.py http://localhost:8080 stdio
           uv run python smoke.py http://localhost:8080 http://localhost:8080/mcp
+          uv run python smoke.py http://localhost:8080 http://localhost:8080/mcp --oauth
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
         with:

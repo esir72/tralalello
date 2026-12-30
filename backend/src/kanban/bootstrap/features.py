@@ -4,6 +4,7 @@ from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from kanban.bootstrap.config import Settings
 from kanban.modules.identity.application import (
     CurrentUser,
     IdentityStore,
@@ -15,6 +16,21 @@ from kanban.modules.identity.application import (
 from kanban.modules.identity.domain import Forbidden, Unauthorized, User
 from kanban.modules.identity.infrastructure import SqlIdentityStore, digest
 
+MCP_ROUTES = {
+    ("GET", "/auth/me"),
+    ("GET", "/boards"),
+    ("GET", "/boards/{bid}/columns"),
+    ("GET", "/boards/{bid}/tasks"),
+    ("POST", "/boards/{bid}/tasks"),
+    ("GET", "/inbox"),
+    ("POST", "/inbox"),
+    ("GET", "/tasks"),
+    ("GET", "/tasks/{tid}"),
+    ("PATCH", "/tasks/{tid}"),
+    ("POST", "/tasks/{tid}/placements/{bid}"),
+    ("PATCH", "/tasks/{tid}/placements/{bid}"),
+}
+
 
 class Features(Provider):
     scope = Scope.REQUEST
@@ -25,10 +41,12 @@ class Features(Provider):
         return PasswordHasher()
 
     @provide
-    async def user(self, request: Request, action: CurrentUser, db: AsyncSession) -> User:
+    async def user(
+        self, request: Request, action: CurrentUser, db: AsyncSession, settings: Settings
+    ) -> User:
         auth = request.headers.get("authorization")
         if auth:
-            if request.url.path.startswith("/api/v1/tokens") or (
+            if request.url.path.startswith(("/api/v1/tokens", "/api/v1/oauth/")) or (
                 "/auth/" in request.url.path and request.method != "GET"
             ):
                 raise Forbidden
@@ -37,14 +55,18 @@ class Features(Provider):
                 raise Unauthorized
             row = (
                 await db.execute(
-                    text("""SELECT u.id,u.name,u.email FROM users u
- JOIN api_tokens t ON t.user_id=u.id WHERE t.digest=:hash"""),
-                    dict(hash=digest(value)),
+                    text("""SELECT u.id,u.name,u.email,t.resource FROM users u
+ JOIN api_tokens t ON t.user_id=u.id WHERE t.digest=:hash AND
+ (t.resource IS NULL OR (t.resource=:resource AND t.expires>now()))"""),
+                    dict(hash=digest(value), resource=settings.issuer + "/mcp"),
                 )
             ).one_or_none()
             if not row:
                 raise Unauthorized
-            return User(*row)
+            route = request.scope["route"].path.removeprefix("/api/v1")
+            if row.resource and (request.method, route) not in MCP_ROUTES:
+                raise Forbidden
+            return User(row.id, row.name, row.email)
         token = request.cookies.get("session")
         if not token:
             raise Unauthorized

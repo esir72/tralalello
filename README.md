@@ -43,9 +43,15 @@ docker compose up
 
 - [Swagger UI](http://localhost:8080/api/docs) и [OpenAPI](http://localhost:8080/api/openapi.json).
 - [Состояние процесса](http://localhost:8080/api/v1/health) и [готовность PostgreSQL](http://localhost:8080/api/v1/ready).
-- [Подключение Claude Code и MCP](docs/mcp.md), [архитектура и БД](docs/architecture.md), [журнал решений](docs/adr/001-workspace.md), [правила Git](AGENTS.md), [ход разработки](docs/plan.md).
+- [Подключение ChatGPT и Claude Code через MCP](docs/mcp.md), [архитектура и БД](docs/architecture.md), [журнал решений](docs/adr/001-workspace.md), [правила Git](AGENTS.md), [ход разработки](docs/plan.md).
 
 ## Как подключить ИИ-агента через MCP
+
+### ChatGPT через OAuth
+
+После публикации версии с миграцией `0017` добавьте в ChatGPT приложение с адресом `https://<ваш-домен>/mcp`, выберите OAuth и регистрацию через Client ID Metadata Document (CIMD). Войдите в Тралалелло и подтвердите доступ. Вводить личный токен в ChatGPT не нужно. [Настройка, проверка и отзыв](docs/mcp.md#chatgpt-через-oauth).
+
+### Клиенты с личным токеном
 
 Скопируйте промпт ниже в чат с агентом. Адрес ведёт на демостенд. Для локального Compose замените его на `http://localhost:8080/mcp`, для собственной установки укажите её HTTPS-адрес с путём `/mcp`. Выпускайте токен в том же экземпляре приложения, к которому подключаете агента.
 

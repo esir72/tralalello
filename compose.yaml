@@ -76,6 +76,8 @@ services:
 
   backend:
     environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      APP_PORT: ${APP_PORT:-8080}
       SECURE_COOKIE: "${SECURE_COOKIE:-false}"
     build: ./backend
     depends_on:
@@ -96,6 +98,7 @@ services:
     build: ./mcp-server
     environment:
       KANBAN_API: http://backend:8000/api/v1
+      APP_PORT: ${APP_PORT:-8080}
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     depends_on:
       backend:
