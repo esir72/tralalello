@@ -1,10 +1,11 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kanban.modules.identity.domain import Conflict, Forbidden
-from kanban.modules.tasks.domain import Placement, Task
+from kanban.modules.tasks.domain import Placement, Task, WorkPeriod
 
 
 class SqlTasksStore:
@@ -36,7 +37,8 @@ class SqlTasksStore:
  SELECT p.* FROM placements p JOIN board_members m USING(board_id) WHERE m.user_id=:uid)
  SELECT t.id,t.number,t.creator_id,t.title,t.description,t.version,
  v.id,v.board_id,v.column_id,v.version,t.priority,t.due,t.labels,t.checklist,u.id,u.name,
- (SELECT count(*) FROM attachments a WHERE a.task_id=t.id), t.label_colors,t.start_date
+ (SELECT count(*) FROM attachments a WHERE a.task_id=t.id), t.label_colors,t.start_date,
+ v.started_at,v.finished_at
  FROM tasks t
  LEFT JOIN users u ON u.id=t.assignee AND (u.id=:uid OR EXISTS(
  SELECT FROM visible vv JOIN board_members bm USING(board_id)
@@ -78,7 +80,7 @@ class SqlTasksStore:
                 ),
             )
             if row[6]:
-                task.placements.append(Placement(row[6], row[7], row[8], row[9]))
+                task.placements.append(Placement(row[6], row[7], row[8], row[9], row[19], row[20]))
         return list(tasks.values())[offset : None if limit is None else offset + limit]
 
     async def get(self, uid: UUID, tid: UUID) -> Task | None:
@@ -135,13 +137,33 @@ class SqlTasksStore:
         ).scalar_one()
         return value
 
+    async def _work_period(self, tid: UUID, bid: UUID, cid: UUID) -> WorkPeriod:
+        row = (
+            await self.db.execute(
+                text("""SELECT c.title,c.completed,c.backlog,p.column_id,p.started_at,p.finished_at
+ FROM columns c LEFT JOIN placements p ON p.task_id=:tid AND p.board_id=c.board_id
+ WHERE c.board_id=:bid AND c.id=:cid"""),
+                dict(tid=tid, bid=bid, cid=cid),
+            )
+        ).first()
+        if not row:
+            raise Conflict
+        period = WorkPeriod(row.started_at, row.finished_at)
+        if row.column_id == cid:
+            return period
+        return period.enter(row.title, row.completed, row.backlog, datetime.now(UTC))
+
     async def attach(self, tid: UUID, bid: UUID, cid: UUID, uid: UUID) -> None:
+        period = await self._work_period(tid, bid, cid)
         result = await self.db.scalar(
-            text("""INSERT INTO placements(task_id,board_id,column_id,added_by,position)
- SELECT :tid,:bid,:cid,:uid,coalesce((SELECT max(position) FROM placements
+            text("""INSERT INTO placements(task_id,board_id,column_id,added_by,
+ started_at,finished_at,position)
+ SELECT :tid,:bid,:cid,:uid,:started,:finished,coalesce((SELECT max(position) FROM placements
  WHERE column_id=:cid),0)+1024 FROM columns WHERE board_id=:bid AND id=:cid
  ON CONFLICT DO NOTHING RETURNING id"""),
-            dict(bid=bid, cid=cid, tid=tid, uid=uid),
+            dict(
+                bid=bid, cid=cid, tid=tid, uid=uid, started=period.started, finished=period.finished
+            ),
         )
         if not result:
             raise Conflict
@@ -205,12 +227,7 @@ class SqlTasksStore:
     async def move(
         self, tid: UUID, bid: UUID, cid: UUID, version: int, before: UUID | None
     ) -> None:
-        if not await self.db.scalar(
-            text("""SELECT 1 FROM columns WHERE board_id=:bid
- AND id=:cid"""),
-            dict(bid=bid, cid=cid),
-        ):
-            raise Conflict
+        period = await self._work_period(tid, bid, cid)
         rows = (
             await self.db.execute(
                 text("""SELECT id,position FROM placements
@@ -233,8 +250,17 @@ class SqlTasksStore:
             low, high = index * 1024, (index + 1) * 1024
         result = await self.db.scalar(
             text("""UPDATE placements SET position=:pos,column_id=:cid,
+ started_at=:started,finished_at=:finished,
  version=version+1 WHERE task_id=:tid AND board_id=:bid AND version=:v RETURNING id"""),
-            dict(pos=(low + high) // 2, cid=cid, bid=bid, tid=tid, v=version),
+            dict(
+                pos=(low + high) // 2,
+                cid=cid,
+                bid=bid,
+                tid=tid,
+                v=version,
+                started=period.started,
+                finished=period.finished,
+            ),
         )
         if not result:
             raise Conflict

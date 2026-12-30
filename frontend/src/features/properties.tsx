@@ -36,7 +36,7 @@ export function Dates({
       <Field
         type="date"
         name="start_date"
-        label="Начало"
+        label="Начало по плану"
         value={first}
         onChange={(event) => setFirst(event.target.value)}
       />

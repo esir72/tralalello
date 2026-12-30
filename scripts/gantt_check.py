@@ -49,23 +49,43 @@ with sync_playwright() as pw:
                 "checklist": [],
                 "assignee": "keep",
                 "due": str(today + timedelta(days=2 + i * 2)) if i < 4 else None,
-                "start_date": str(today + timedelta(days=i * 2)) if i < 3 else None,
+                "start_date": str(today + timedelta(days=i * 2))
+                if i in (0, 2)
+                else None,
             }
             ids.append(
                 post(
                     path + "/tasks",
-                    {"title": title, "cid": cols[min(i, 3)]["id"], "fields": props},
+                    {
+                        "title": title,
+                        "cid": cols[[0, 1, 2, 3, 2][i]]["id"],
+                        "fields": props,
+                    },
                 )
             )
+        # Exercise the same placement endpoint used by drag-and-drop.
+        move = api + "/tasks/" + ids[3] + "/placements/" + bid
+        for version, stage in enumerate([1, 3], 1):
+            assert request.patch(
+                move,
+                headers=headers,
+                data={"cid": cols[stage]["id"], "version": version},
+            ).ok
         page.goto(api.removesuffix("/api/v1") + path)
         page.get_by_role("button", name="Гант", exact=True).click()
-        expect(page.locator(".g-bar")).to_have_count(3)
-        expect(page.locator(".g-diamond")).to_have_count(1)
+        expect(page.locator(".g-bar")).to_have_count(4)
+        expect(page.locator(".g-actual")).to_have_count(2)
+        expect(page.locator(".g-done")).to_have_count(1)
         page.get_by_text("Только с датами").click()
         expect(page.locator(".g-track")).to_have_count(4)
         page.get_by_text("Только с датами").click()
         page.screenshot(path=root / ".local/gantt-desktop.png")
-        rect = page.locator(".g-track").last.bounding_box()
+        rect = (
+            page.locator(".g-task")
+            .filter(has_text="Разобрать отзывы")
+            .locator(".g-track")
+            .bounding_box()
+        )
         assert rect
         x, y, w = rect["x"], rect["y"] + 14, rect["width"] / 14
         page.mouse.move(x + 6.5 * w, y)
@@ -79,9 +99,9 @@ with sync_playwright() as pw:
             str(today + timedelta(days=5))
         )
         page.get_by_role("button", name="Сохранить", exact=True).click()
-        expect(page.locator(".g-bar")).to_have_count(4)
+        expect(page.locator(".g-bar")).to_have_count(5)
         page.reload()
-        expect(page.locator(".g-bar")).to_have_count(4)
+        expect(page.locator(".g-bar")).to_have_count(5)
         page.locator(".g-name").first.click()
         expect(page.locator("input[name=start_date]")).to_have_value(str(today))
         page.keyboard.press("Escape")
@@ -97,7 +117,14 @@ with sync_playwright() as pw:
             ), width
         page.locator(".g-track").first.click()
         page.get_by_text("Убрать даты").click()
-        expect(page.locator(".g-bar")).to_have_count(3)
+        expect(page.locator(".g-bar")).to_have_count(4)
+        expect(page.locator(".g-actual")).to_have_count(2)
+        row = page.locator(".g-task").filter(has_text="Разработка")
+        row.locator(".g-track").click()
+        page.locator("input[name=due]").fill(str(today - timedelta(days=1)))
+        page.get_by_role("button", name="Сохранить", exact=True).click()
+        expect(row.locator(".g-late")).to_be_visible()
+        expect(row.locator(".g-overdue")).to_have_text("+1 д.")
         print("Gantt scheduling OK")
     finally:
         for tid in ids:
