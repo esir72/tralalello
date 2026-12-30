@@ -122,11 +122,11 @@ export function Comments({
         <Button
           className="primary send-comment"
           aria-label="Отправить"
+          title="Отправить"
           type="submit"
           disabled={!message.trim() || post.isPending}
         >
           <SendHorizontal aria-hidden="true" />
-          <span>Отправить</span>
         </Button>
       </form>
     </section>
