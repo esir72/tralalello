@@ -76,30 +76,57 @@ with sync_playwright() as pw:
         expect(page.locator(".g-bar")).to_have_count(4)
         expect(page.locator(".g-actual")).to_have_count(2)
         expect(page.locator(".g-done")).to_have_count(1)
-        page.get_by_text("Только с датами").click()
-        expect(page.locator(".g-track")).to_have_count(4)
-        page.get_by_text("Только с датами").click()
         page.screenshot(path=root / ".local/gantt-desktop.png")
-        rect = (
-            page.locator(".g-task")
-            .filter(has_text="Разобрать отзывы")
-            .locator(".g-track")
-            .bounding_box()
-        )
-        assert rect
-        x, y, w = rect["x"], rect["y"] + 14, rect["width"] / 14
-        page.mouse.move(x + 6.5 * w, y)
-        page.mouse.down()
-        page.mouse.move(x + 3.5 * w, y, steps=6)
-        page.mouse.up()
-        expect(page.locator("input[name=start_date]")).to_have_value(
-            str(today + timedelta(days=2))
-        )
-        expect(page.locator("input[name=due]")).to_have_value(
-            str(today + timedelta(days=5))
-        )
-        page.get_by_role("button", name="Сохранить", exact=True).click()
+        page.get_by_label("Показать задачи").select_option("dates")
+        expect(page.locator(".g-track")).to_have_count(4)
+        page.get_by_label("Показать задачи").select_option("unscheduled")
+        expect(page.locator(".g-track")).to_have_count(1)
+        page.get_by_label("Показать задачи").select_option("all")
+        for group in ("assignee", "label", "none", "stage"):
+            page.get_by_label("Группировка").select_option(group)
+            expect(page.locator(".g-track")).to_have_count(5)
+        for scale in ("Недели", "Месяцы", "Дни"):
+            page.get_by_role("button", name=scale, exact=True).click()
+            expect(page.locator(".g-scale [aria-pressed=true]")).to_have_text(scale)
+        page.get_by_text("Сегодня", exact=True).click()
+        row = page.locator(".g-task").filter(has_text="Разобрать отзывы")
+        cell = page.locator(".g-ticks [data-today=true]").bounding_box()
+        assert cell
+        x, w = cell["x"] + cell["width"] / 2, cell["width"]
+
+        def drag(a, b):
+            rect = row.locator(".g-track").bounding_box()
+            assert rect
+            y = rect["y"] + 14
+            with page.expect_response(
+                lambda r: r.request.method == "PATCH" and ids[-1] in r.url
+            ) as reply:
+                page.mouse.move(a, y)
+                page.mouse.down()
+                page.mouse.move(b, y, steps=6)
+                page.mouse.up()
+            assert reply.value.ok
+            expect(page.get_by_text("Отменить", exact=True)).to_be_visible()
+
+        def dates(first, last):
+            result = request.get(api + "/tasks/" + ids[-1]).json()
+            assert result["start_date"] == str(today + timedelta(days=first)), result[
+                "start_date"
+            ]
+            assert result["due"] == str(today + timedelta(days=last)), result["due"]
+
+        drag(x + 5 * w, x + 2 * w)
+        dates(2, 5)
         expect(page.locator(".g-bar")).to_have_count(5)
+        drag(x + 3 * w, x + 4 * w)
+        dates(3, 6)
+        drag(x + 6.5 * w - 4, x + 7.5 * w - 4)
+        dates(3, 7)
+        drag(x + 2.5 * w + 4, x + 1.5 * w + 4)
+        dates(2, 7)
+        page.get_by_text("Отменить", exact=True).click()
+        expect(page.locator(".g-toast")).to_have_count(0)
+        dates(3, 7)
         page.reload()
         expect(page.locator(".g-bar")).to_have_count(5)
         page.locator(".g-name").first.click()
@@ -108,7 +135,7 @@ with sync_playwright() as pw:
         expect(page.get_by_role("dialog")).to_have_count(0)
         page.set_viewport_size({"width": 375, "height": 812})
         page.reload()
-        expect(page.locator(".g-header span")).to_have_count(7)
+        expect(page.locator(".g-ticks [data-today=true]")).to_be_in_viewport()
         page.screenshot(path=root / ".local/gantt-mobile.png")
         for width in (320, 375, 430):
             page.set_viewport_size({"width": width, "height": 812})
