@@ -31,6 +31,7 @@ with sync_playwright() as pw:
 
         page.locator(".newtask").first.click()
         expect(page.locator(".sheet [name=due]")).to_be_visible()
+        expect(page.locator(".sheet input[type=date]")).to_have_count(1)
         page.get_by_text("Отмена", exact=True).click()
         assert request.get(path + "/tasks").json() == []
         view("Бэклог")
