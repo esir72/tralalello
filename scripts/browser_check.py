@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 from secrets import token_hex
-from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -13,21 +12,6 @@ filename = "demo-production.json" if os.getenv("CHECK_PRODUCTION") == "1" else "
 demo = json.loads((local / filename).read_text(encoding="utf-8"))
 base = demo["api"].removesuffix("/api/v1")
 expect.set_options(timeout=15000)
-
-dist = local.parent / "frontend" / "dist-vercel"
-
-
-def static(route):
-    path = urlsplit(route.request.url).path
-    if path.startswith("/api/"):
-        route.continue_()
-        return
-    asset = (dist / path.lstrip("/")).resolve()
-    if asset.is_relative_to(dist) and asset.is_file():
-        route.fulfill(path=asset)
-    else:
-        route.fulfill(path=dist / "index.html")
-
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
@@ -41,8 +25,6 @@ with sync_playwright() as pw:
             reduced_motion="reduce",
         )
         page.set_default_timeout(20000)
-        if os.getenv("CHECK_VERCEL") == "1":
-            page.route(base + "/**", static)
         page.goto(base + "/boards")
         page.locator("input[type=email]").fill(user["email"])
         page.locator("input[type=password]").fill(user["password"])

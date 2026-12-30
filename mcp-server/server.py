@@ -14,7 +14,6 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
-transport: httpx.AsyncBaseTransport | None = None
 remote = "--http" in sys.argv
 base = os.environ.get("KANBAN_API", "http://localhost:8080/api/v1").rstrip("/")
 server = FastMCP(
@@ -46,7 +45,6 @@ async def call(ctx: Context, method: str, path: str, **kwargs: Any) -> Any:
     else:
         auth = "Bearer " + os.environ["KANBAN_TOKEN"]
     async with httpx.AsyncClient(
-        transport=transport,
         base_url=base + "/",
         headers={"Authorization": auth},
         timeout=20,
@@ -223,7 +221,7 @@ class RequireToken:
                     scope, receive, send
                 )
                 return
-            async with httpx.AsyncClient(transport=transport) as client:
+            async with httpx.AsyncClient() as client:
                 r = await client.get(base + "/auth/me", headers={"Authorization": auth})
             if not r.is_success:
                 await unauthorized("Invalid token")(

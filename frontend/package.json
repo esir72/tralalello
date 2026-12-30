@@ -6,7 +6,6 @@
     "dev": "vite",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "build:vercel": "tsc --noEmit && vite build --mode vercel --outDir dist-vercel",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
