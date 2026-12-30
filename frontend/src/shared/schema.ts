@@ -1078,6 +1078,10 @@ export interface components {
       column_id: string;
       /** Version */
       version: number;
+      /** Started At */
+      started_at: string | null;
+      /** Finished At */
+      finished_at: string | null;
     };
     /** PlanData */
     PlanData: {

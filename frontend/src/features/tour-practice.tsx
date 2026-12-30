@@ -79,7 +79,14 @@ export function Practice({
     assignee: null,
     assigned_name: null,
     placements: [
-      { id: "sample", board_id: "demo", column_id: column, version: 1 },
+      {
+        id: "sample",
+        board_id: "demo",
+        column_id: column,
+        version: 1,
+        started_at: null,
+        finished_at: null,
+      },
     ],
   };
   const locate = useCallback(() => {

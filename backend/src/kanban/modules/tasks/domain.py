@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from kanban.modules.identity.domain import Forbidden
@@ -11,6 +11,23 @@ class Placement:
     board_id: UUID
     column_id: UUID
     version: int
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+@dataclass(frozen=True)
+class WorkPeriod:
+    started: datetime | None = None
+    finished: datetime | None = None
+
+    def enter(self, title: str, completed: bool, backlog: bool, now: datetime) -> "WorkPeriod":
+        if backlog:
+            return WorkPeriod()
+        if completed:
+            return WorkPeriod(self.started, self.finished or now)
+        if title.strip().casefold() in {"в работе", "в процессе", "in progress"}:
+            return WorkPeriod(self.started or now)
+        return WorkPeriod(self.started)
 
 
 @dataclass(frozen=True)

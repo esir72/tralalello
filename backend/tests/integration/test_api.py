@@ -96,6 +96,37 @@ async def test_workspace() -> None:
         other_columns = (await a.get(f"boards/{second}/columns")).json()
         assert len(other_columns) == 4
         assert not {c["id"] for c in defaults} & {c["id"] for c in other_columns}
+        # Work history belongs to one placement, even on a shared task.
+        sample = (
+            await a.post(url + "/tasks", json={"title": "Cycle", "cid": defaults[1]["id"]})
+        ).json()
+        endpoint = f"tasks/{sample}"
+        placement = endpoint + "/placements/"
+        assert (await a.post(placement + second, json={"cid": other_columns[0]["id"]})).is_success
+
+        async def times() -> tuple[str | None, str | None]:
+            item = (await a.get(endpoint)).json()
+            entries = {p["board_id"]: p for p in item["placements"]}
+            assert entries[second]["started_at"] is None and entries[second]["finished_at"] is None
+            return entries[bid]["started_at"], entries[bid]["finished_at"]
+
+        started, end = await times()
+        assert started and end is None
+        for version, stage in enumerate([2, 3, 3, 1], 1):
+            resp = await b.patch(
+                placement + bid, json={"cid": defaults[stage]["id"], "version": version}
+            )
+            assert resp.is_success
+            current, finished = await times()
+            assert current == started
+            if version == 2:
+                assert finished
+                end = finished
+            elif version == 3:
+                assert finished == end
+            else:
+                assert finished is None
+        assert (await a.delete(endpoint)).is_success
         for column in defaults:
             assert (await a.delete(cols + "/" + column["id"])).is_success
         assert (await a.get(cols)).json() == []
